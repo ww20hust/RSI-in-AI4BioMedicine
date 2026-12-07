@@ -37,8 +37,13 @@ the same functions.
 
 Zero required dependencies: if the official `mcp` SDK is installed the server
 uses it; otherwise it runs a conformant line-delimited JSON-RPC loop over stdio.
-Tools exposed: `rsi_plan`, `rsi_run`, `rsi_status`, `rsi_result`,
-`rsi_capabilities`.
+Tools exposed: `rsi_eval`, `rsi_proposals`, `rsi_plan`, `rsi_run`, `rsi_wait`,
+`rsi_status`, `rsi_result`, `rsi_capabilities`.
+
+`rsi_eval` and `rsi_proposals` are the **harness-mode** pair: the agent proposes
+and the tool scores. Both run the promotion probes, so an agent learns that a
+candidate is un-reportable *before* it spends its context optimising it — see
+"When the tool says no" below.
 
 ### 2. Shell / CLI (works everywhere, including harnesses with no MCP)
 
@@ -73,6 +78,25 @@ The rendered instructions tell the agent, in its own voice:
 
 That last one matters: an agent that edits the model config directly to improve a
 metric is exactly how leakage enters a pipeline.
+
+## When the tool says no
+
+`rsi_eval` returns `ok: false` and **omits the score** when a probe vetoes a
+candidate. This is the one place where the tool deliberately withholds the number
+an agent asked for, because there is no honest way to hand an agent a value it
+must not optimise.
+
+| veto | what the agent should do |
+|---|---|
+| `identity_blinding` | the score depends on entity-name columns; drop the `tabular` block or exclude them |
+| `label_restatement` | a column restates the label; re-call with `exclude=[...]` naming it |
+| `perfect_score` | find duplicate/leaked rows; the metric may be undefined on the slice |
+| `effective_n` | report descriptively; no comparative claim is possible |
+| `tool_silence` | a tool bug, not a model bug |
+
+`rsi_proposals` runs the dataset-level probes first, so the same advice arrives
+before any search begins. An agent that ignores a veto and re-asks will get the
+same veto.
 
 ## What the harness should *not* do
 

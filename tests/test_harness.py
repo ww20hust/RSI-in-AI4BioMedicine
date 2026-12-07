@@ -280,3 +280,22 @@ def test_next_moves_do_not_propose_a_known_downgrade():
     labels = [m["label"] for m in ev["next_moves"]]
     assert not any(lbl.startswith("model=") for lbl in labels), \
         f"a saturated tree model should not be told to swap class: {labels}"
+
+
+def test_plan_flags_a_leaky_column_and_hands_over_a_command_that_drops_it(tmp_path):
+    """A plan that says "drop X" and then prints a command keeping X is worse
+    than no plan: the agent runs it and re-derives the leak."""
+    import csv
+
+    p = tmp_path / "leaky.csv"
+    with p.open("w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["verdict_text", "x", "label"])
+        for i in range(400):
+            benign = (i % 2) == 0
+            w.writerow(["benign" if benign else "pathogenic",
+                        (i * 37) % 101, 0 if benign else 1])
+    out = rsi_plan(p, target="label")
+    assert out["blocked"] is True
+    assert any("verdict_text" in r for r in out["risks"])
+    assert "--exclude verdict_text" in out["command"]

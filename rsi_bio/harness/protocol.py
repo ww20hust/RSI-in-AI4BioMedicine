@@ -111,6 +111,7 @@ def rsi_plan(data: str | Path, *, target: str | None = None,
     s = settings or Settings.load()
     from ..core.dataset import load_csv_task
     from ..core.genome import seed_genome
+    from ..core.probes import run_all_probes
     from ..core.solver import GenomeError, solve
     from ..core.task_rsi import infer_task
     from ..core.science import describe_dataset
@@ -126,15 +127,20 @@ def rsi_plan(data: str | Path, *, target: str | None = None,
 
     # Two cheap baselines bound the improvement that is even available.
     baselines: dict[str, float | None] = {}
-    for label, genome in (
-        ("domain_prior", seed_genome(t.kind)),
-    ):
+    seed = seed_genome(t.kind)
+    for label, genome in (("domain_prior", seed),):
         try:
             baselines[label] = round(float(solve(genome, ds).scores["primary"]), 4)
         except (GenomeError, ValueError, TypeError):
             baselines[label] = None
 
+    # Dataset-level probes.  This is the cheapest place to surface a leak: the
+    # agent has not spent a single generation yet, and fixing the data here is a
+    # one-line change rather than a wasted search.
+    ds_probes = run_all_probes(ds, seed, score=baselines.get("domain_prior"))
     risks: list[str] = list(inf.warnings) + list(desc.get("warnings", []))
+    risks.extend(ds_probes["vetoes"])
+    risks.extend(ds_probes["warnings"])
     if desc.get("n_test", 0) < 100:
         risks.append(
             f"test set has only {desc.get('n_test')} rows: a 0.01 metric difference is "
@@ -162,6 +168,13 @@ def rsi_plan(data: str | Path, *, target: str | None = None,
         cmd += f" --split {t.split}"
     if target:
         cmd += f" --target {target}"
+    # A veto that names the offending column is only useful if the command the
+    # agent is about to run honours it; otherwise the plan says "drop X" and
+    # hands over a command that keeps X.
+    restated = (ds_probes["verdicts"].get("label_restatement") or {})
+    cols = list(((restated.get("measurement") or {}).get("columns") or {}).keys())
+    if cols:
+        cmd += " --exclude " + " ".join(cols)
 
     return {
         "ok": True,
@@ -173,6 +186,7 @@ def rsi_plan(data: str | Path, *, target: str | None = None,
                     "the loop will test that automatically.",
         },
         "risks": risks[:8],
+        "blocked": ds_probes["blocked"],
         "questions": questions[:3],
         "command": cmd,
         "next": "Run the command (or call rsi_run). It writes a receipt you can read "

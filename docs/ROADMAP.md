@@ -15,7 +15,7 @@ scientific value next*, not by what is easiest.
       probes, evidence classes, vetoes
 - [x] Content-addressed feature cache (60 s → 0.5 s evaluations)
 - [x] Offline heuristic proposer so the loop runs with no API key
-- [x] 107 tests, each encoding a claim
+- [x] 108 tests, each encoding a claim
 
 ## Done — promotion probes
 
