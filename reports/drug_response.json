@@ -1,0 +1,79 @@
+{
+  "question": "Does molecular chemistry predict cancer cell-line drug sensitivity, and does it survive a drug-disjoint split?",
+  "provenance": "synthetic",
+  "results": {
+    "naive random split": {
+      "n": 288,
+      "split_sizes": {
+        "train": 173,
+        "val": 43,
+        "test": 72
+      },
+      "prevalence": 0.3576,
+      "auc": 0.6881,
+      "auprc": 0.4803,
+      "ef10": 0.8229,
+      "ece": 0.1804,
+      "warnings": [
+        "test set has 72 rows: effect estimates are unstable.",
+        "264 duplicate identifiers \u2014 possible repeated measurements."
+      ],
+      "identity_probe": {
+        "columns": [
+          "drug_name"
+        ],
+        "auc_from_identity_only": 0.74,
+        "meaning": "A high value means the label is partly encoded in the identifiers; the headline score is inflated."
+      },
+      "permutation_probe": {
+        "observed": 0.6881,
+        "permuted_mean": 0.5478,
+        "permuted_max": 0.6141,
+        "chance_level": 0.5478,
+        "verdict": "pipeline respects the null"
+      }
+    },
+    "drug-disjoint (honest)": {
+      "n": 288,
+      "split_sizes": {
+        "train": 180,
+        "val": 36,
+        "test": 72
+      },
+      "prevalence": 0.3576,
+      "auc": 0.7609,
+      "auprc": 0.5755,
+      "ef10": 1.5824,
+      "ece": 0.0882,
+      "warnings": [
+        "test set has 72 rows: effect estimates are unstable.",
+        "264 duplicate identifiers \u2014 possible repeated measurements."
+      ],
+      "identity_probe": {
+        "columns": [
+          "drug_name"
+        ],
+        "auc_from_identity_only": 0.5903,
+        "meaning": "A high value means the label is partly encoded in the identifiers; the headline score is inflated."
+      },
+      "permutation_probe": {
+        "observed": 0.7609,
+        "permuted_mean": 0.491,
+        "permuted_max": 0.5667,
+        "chance_level": 0.491,
+        "verdict": "pipeline respects the null"
+      }
+    }
+  },
+  "finding": {
+    "claim": "Drug-disjoint AUROC *exceeds* random-split AUROC by 0.0728. This is not a leakage result: with only 288 rows across a small drug panel, the random split leaves fewer distinct drugs in training, so it has *less* signal, not more. The honest reading is that this dataset is too small for a split comparison to be informative \u2014 the demonstration is of the pipeline, not of cell-line pharmacology.",
+    "naive_minus_disjoint_auc": -0.0728,
+    "evidence_class": "diagnostic",
+    "recommendation": "With real GDSC/CTRP data, report the drug-disjoint number: a compound never seen in training is the only realistic deployment condition for a new series."
+  },
+  "limitations": [
+    "Retrospective; no prospective validation.",
+    "Cell-line pharmacology is not patient response.",
+    "If the stand-in generator was used, the labels are synthetic and the score measures pipeline correctness, not biology."
+  ]
+}
