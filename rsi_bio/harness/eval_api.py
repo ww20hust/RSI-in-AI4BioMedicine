@@ -223,18 +223,29 @@ def _next_moves(pred, base_pred, genome, ds) -> list[dict[str, Any]]:
     def add(label: str, child, why: str) -> None:
         moves.append({"label": label, "why": why, "candidate": child.to_dict()})
 
-    # 1. hypothesis class
-    alt = [m for m in ("random_forest", "hist_gradient_boosting", "extra_trees",
-                       "gradient_boosting", "logreg")
-           if m != genome.base_model()]
-    if alt:
-        m = alt[0]
-        add(f"model={m}",
-            clone(genome, model=m, ensemble_members=(),
-                  model_params=dict((MODEL_PARAM_GRID.get(m) or [{}])[0]),
-                  scaler="standard" if m == "logreg" else "none"),
-            f"a different hypothesis class is the highest-value single change from "
-            f"{genome.base_model()}")
+    # 1. hypothesis class — but only when this one looks saturated.
+    #
+    # Proposing "try a different model" unconditionally is how a naive loop
+    # proposes a downgrade: on Lipophilicity the forest scores 0.761 and the
+    # gradient-boosted model 0.762, and "change model" as the top move costs the
+    # agent a turn to lose 0.001.  A tree ensemble that is already strong on a
+    # tabular task has nowhere to go by swapping class; feature work is the
+    # better axis then.
+    trees = {"random_forest", "extra_trees", "gradient_boosting",
+             "hist_gradient_boosting"}
+    strong_tree = genome.base_model() in trees and s.get("primary", 0) > 0.75
+    if not strong_tree:
+        alt = [m for m in ("random_forest", "hist_gradient_boosting", "extra_trees",
+                           "gradient_boosting", "logreg")
+               if m != genome.base_model()]
+        if alt:
+            m = alt[0]
+            add(f"model={m}",
+                clone(genome, model=m, ensemble_members=(),
+                      model_params=dict((MODEL_PARAM_GRID.get(m) or [{}])[0]),
+                      scaler="standard" if m == "logreg" else "none"),
+                f"a different hypothesis class is the highest-value single change "
+                f"from {genome.base_model()}, which has not saturated this task")
 
     # 2. calibration, when it is the actual problem
     if ds.is_classification and s.get("ece", 0) > 0.08 and genome.calibrator == "none":
@@ -267,11 +278,16 @@ def _next_moves(pred, base_pred, genome, ds) -> list[dict[str, Any]]:
 
     # 5. ensembling, when a single model has plateaued
     if not genome.ensemble_members and base_pred is not None:
+        # The sibling must carry *its own* hyperparameters.  Cloning the parent
+        # keeps `model_params`, and a grid entry for one estimator is often
+        # invalid for another (``max_iter`` belongs to hist_gradient_boosting,
+        # not RandomForest).  Every structural mutation has to clear parameters
+        # that belong to the estimator it replaces.
+        sib_model = ("random_forest" if genome.base_model() != "random_forest"
+                     else "extra_trees")
         sibling = clone(
-            genome,
-            model=("random_forest" if genome.base_model() != "random_forest"
-                   else "extra_trees"),
-            scaler="none",
+            genome, model=sib_model, scaler="none", ensemble_members=(),
+            model_params=dict((MODEL_PARAM_GRID.get(sib_model) or [{}])[0]),
         )
         add("ensemble",
             clone(genome, model="ensemble_mean",

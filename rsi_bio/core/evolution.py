@@ -277,6 +277,7 @@ class EvolutionLoop:
             scaler = "standard" if m in ("logreg", "mlp") else "none"
             candidates.append((f"screen:model={m}", clone(
                 seed, name=f"screen_{m}", model=m, scaler=scaler,
+                ensemble_members=(),
                 model_params=dict((MODEL_PARAM_GRID.get(m) or [{}])[0]),
             )))
 

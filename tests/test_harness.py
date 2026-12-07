@@ -242,3 +242,41 @@ def test_mcp_exposes_harness_mode_tools():
     names = {t["name"] for t in r["result"]["tools"]}
     assert {"rsi_eval", "rsi_proposals"} <= names, \
         "harness mode is the composable path; it must be reachable over MCP"
+
+
+def test_every_next_move_executes():
+    """A proposed move that cannot run costs the agent a full turn to discover.
+
+    This caught a real bug: the ensemble sibling cloned the parent's
+    `model_params`, so a hist_gradient_boosting grid (`max_iter`) was handed to
+    RandomForestRegressor. Every structural mutation must clear hyperparameters
+    that belong to the estimator it replaces.
+    """
+    from rsi_bio.harness.eval_api import rsi_eval, rsi_proposals
+    import pytest as _pytest
+
+    data = Path("data/raw/Lipophilicity.csv")
+    if not data.exists():
+        _pytest.skip("Lipophilicity not downloaded")
+    pr = rsi_proposals(data, k=1)
+    ev = rsi_eval(pr["proposals"][0]["candidate"], data=data)
+    assert ev["ok"]
+    for m in ev["next_moves"]:
+        r = rsi_eval(m["candidate"], data=data)
+        assert r["ok"], f"next move {m['label']!r} failed: {r.get('error')}"
+        assert "score" in r
+
+
+def test_next_moves_do_not_propose_a_known_downgrade():
+    """Once a tree model is strong, 'try another model' is not the best move."""
+    from rsi_bio.harness.eval_api import rsi_eval, rsi_proposals
+    import pytest as _pytest
+
+    data = Path("data/raw/Lipophilicity.csv")
+    if not data.exists():
+        _pytest.skip("Lipophilicity not downloaded")
+    pr = rsi_proposals(data, k=1)
+    ev = rsi_eval(pr["proposals"][0]["candidate"], data=data)
+    labels = [m["label"] for m in ev["next_moves"]]
+    assert not any(lbl.startswith("model=") for lbl in labels), \
+        f"a saturated tree model should not be told to swap class: {labels}"
