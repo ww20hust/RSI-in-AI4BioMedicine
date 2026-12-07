@@ -192,12 +192,19 @@ def identity_blinding(ds, genome, *, drop_threshold: float = 0.15) -> Verdict:
 def _blinded_copy(ds, id_cols: Sequence[str]):
     """The same rows and split, with identity columns constant-folded.
 
-    The frame keeps every column (blinding, not dropping) so a genome that
-    selects or imputes over the schema sees a well-formed frame.  Purely
-    identifier-bearing columns are also removed from the *features* seen by the
-    solver, so the comparison is "with the information" vs "without it" rather
-    than "encoding changed" — the two would otherwise be confounded, because a
-    constant column encodes differently from a 400-level categorical.
+    The frame keeps every column — blinding, not dropping — so a genome that
+    selects or imputes over the schema still sees a well-formed frame. The
+    comparison is therefore "with the information" vs "without it", which is the
+    question that matters; dropping the columns instead would also change the
+    schema, and the two effects would be confounded.
+
+    Note the difference between the two instructions a constant column can
+    receive. ``"REDACTED"`` is still a string, so a genome that one-hot encodes
+    categoricals loses the information entirely — but a genome that *factorises*
+    it gets an ordinal code (a single distinct value here), which is what
+    ``tabular_block`` does. Either way the identifier's information is gone,
+    which is what the probe needs; a tree is the model most likely to exploit
+    the factorised form, and it is the one the tests use.
     """
     from copy import copy
 
@@ -207,11 +214,6 @@ def _blinded_copy(ds, id_cols: Sequence[str]):
         if c in frame.columns:
             frame[c] = "REDACTED"
     ds2.frame = frame
-    extra = dict(ds2.task.extra or {})
-    # The solver derives features from the frame; blinding in place is enough for
-    # the default path.  Where a task declared the columns explicitly, rewrite
-    # them too so the constant column is not silently reintroduced.
-    extra["blinded_cols"] = list(id_cols)
     return ds2
 
 
