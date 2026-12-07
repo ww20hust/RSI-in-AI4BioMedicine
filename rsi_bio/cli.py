@@ -1,0 +1,375 @@
+"""Command line interface.
+
+The CLI is the contract with a user who has a dataset and a question.  Every
+subcommand is designed to answer one of:
+
+    ``rsi-bio doctor``      is this machine ready, and what can it reach?
+    ``rsi-bio fetch``       get the public data, with provenance
+    ``rsi-bio bench``       score a genome (or the whole archive) on a suite
+    ``rsi-bio evolve``      run the self-improvement loop
+    ``rsi-bio solve``       solve *your* task, with a chosen or evolved genome
+    ``rsi-bio science``     describe / hypothesise / audit a dataset
+    ``rsi-bio report``      turn a run directory into a readable report
+    ``rsi-bio tasks``       list the shipped benchmarks
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+
+def _print(obj) -> None:
+    if isinstance(obj, str):
+        print(obj)
+    else:
+        print(json.dumps(obj, indent=2, default=str))
+
+
+# --------------------------------------------------------------------------
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    import importlib
+
+    print("RSI-Bio environment\n" + "-" * 60)
+    checks = {}
+    for mod in ("numpy", "scipy", "pandas", "sklearn", "rdkit"):
+        try:
+            m = importlib.import_module(mod)
+            checks[mod] = getattr(m, "__version__", "ok")
+        except Exception as exc:  # noqa: BLE001
+            checks[mod] = f"MISSING ({exc.__class__.__name__})"
+    for k, v in checks.items():
+        print(f"  {k:10s} {v}")
+
+    print("\nProviders")
+    from .llm import make_client
+    try:
+        c = make_client()
+        print(f"  llm: {c.name} ({c.model})"
+              + ("  [offline: heuristic proposer, no API key needed]" if c.is_offline else ""))
+    except Exception as exc:  # noqa: BLE001
+        print(f"  llm: ERROR {exc}")
+
+    print("\nData")
+    man = Path("data/raw/MANIFEST.json")
+    if man.exists():
+        d = json.loads(man.read_text())
+        ok = sum(1 for v in d.values() if v)
+        print(f"  manifest: {ok}/{len(d)} datasets present")
+        for k, v in sorted(d.items()):
+            print(f"    {k:16s} {'ok' if v else 'MISSING':8s} "
+                  f"{(v or {}).get('bytes', '')}")
+    else:
+        print("  no manifest — run `rsi-bio fetch`")
+
+    print("\nContract suite (sandboxed)")
+    from .core.sandbox import run_contract_suite
+    r = run_contract_suite()
+    print(f"  {'PASS' if r['ok'] else 'FAIL'} ({len(r['results'])} checks, {r['elapsed_s']}s)")
+    if not r["ok"]:
+        print(r["stderr"][-800:])
+
+    if args.net:
+        print("\nNetwork (biomedical APIs)")
+        from .bio.tools import call_tool
+        for tool, params in (("uniprot_entry", {"accession": "P04637"}),
+                             ("chembl_molecule", {"chembl_id": "CHEMBL25"})):
+            res = call_tool(tool, params)
+            print(f"  {tool:18s} {'ok' if res.ok else 'unreachable'} "
+                  f"({res.elapsed_s:.2f}s)")
+    return 0 if r["ok"] else 1
+
+
+def cmd_fetch(args: argparse.Namespace) -> int:
+    from .bio.sources import CATALOGUE, ensure_all, write_manifest
+
+    targets = CATALOGUE if args.all else {
+        k: v for k, v in CATALOGUE.items() if k in (args.only or list(CATALOGUE))
+    }
+    prov = ensure_all(targets.values(), args.dir)
+    for k, v in prov.items():
+        print(f"  {k:16s} {'ok' if v else 'MISSING':8s} {(v.bytes if v else '')}")
+    write_manifest(prov, Path(args.dir) / "MANIFEST.json")
+    print(f"manifest -> {Path(args.dir) / 'MANIFEST.json'}")
+    return 0
+
+
+def cmd_tasks(args: argparse.Namespace) -> int:
+    from .core.benchmarks import SUITES, TASK_KIND
+    if args.suites:
+        for name, spec in SUITES.items():
+            print(f"{name:16s} {spec.description}")
+            print(f"    tasks={spec.task_builders}")
+            print(f"    protected={spec.protected}")
+        return 0
+    print(f"{'task':22s} {'kind':10s} {'type':12s} {'metric':8s} description")
+    for tid, kind in sorted(TASK_KIND.items()):
+        print(f"{tid:22s} {kind:10s}")
+    print("\nSuites:")
+    for name, spec in SUITES.items():
+        print(f"  {name:16s} {spec.description}")
+    return 0
+
+
+def cmd_bench(args: argparse.Namespace) -> int:
+    from .core.benchmarks import SUITES, TASK_KIND, build_dataset, suite_summary
+    from .core.evolution import EvolutionLoop, LoopConfig
+    from .core.genome import Genome, seed_genome
+
+    cfg = LoopConfig(suite=args.suite, kind=args.kind, run_dir=args.run_dir,
+                     verbose=False)
+    loop = EvolutionLoop(cfg)
+    loop.spec = SUITES[args.suite]
+    loop.tasks = list(loop.spec.task_builders)
+    loop.steering = loop.spec.steering_tasks()
+    loop.protected = [t for t in loop.spec.protected if t in loop.tasks]
+    loop.prepare()
+
+    if args.genome:
+        g = Genome.from_dict(json.loads(Path(args.genome).read_text()))
+    elif args.archive:
+        from .core.archive import Archive
+        a = Archive.load(args.archive)
+        best = a.best()
+        if best is None:
+            print("archive has no accepted node")
+            return 1
+        g = best.genome
+        print(f"using best genome from {args.archive}: {best.node_id}")
+    else:
+        kind = args.kind or TASK_KIND.get(loop.steering[0], "tabular")
+        g = seed_genome(kind)
+
+    ev = loop.evaluate(g)
+    print(f"\ngenome: {g.short()}")
+    print(f"objective (steering): {ev['objective']:.5f}   runtime {ev['runtime_s']:.1f}s")
+    for t, v in sorted(ev['per_task'].items()):
+        print(f"  {t:24s} {v:.5f}")
+    return 0
+
+
+def cmd_evolve(args: argparse.Namespace) -> int:
+    from .core.evolution import EvolutionLoop, LoopConfig
+    from .core.sandbox import Budget
+    from .core.verifier import GateConfig
+    from .llm import make_client
+
+    llm = make_client(args.provider)
+    cfg = LoopConfig(
+        generations=args.generations, suite=args.suite, seed=args.seed,
+        run_dir=args.run_dir,
+        budget=Budget(wall_s=args.wall_s, memory_mb=args.memory_mb),
+        gate=GateConfig(alpha_target=args.alpha,
+                        min_improvement=args.min_improvement,
+                        regression_tol=args.regression_tol),
+        verbose=not args.quiet,
+    )
+    loop = EvolutionLoop(cfg, llm=llm)
+    summary = loop.run()
+    print(f"\nreport: {Path(args.run_dir) / 'REPORT.md'}")
+    return 0 if summary["summary"]["accepted"] >= 1 else 0
+
+
+def cmd_solve(args: argparse.Namespace) -> int:
+    """Solve a user-supplied task."""
+    from .core.dataset import Task, load_csv_task
+    from .core.genome import Genome, seed_genome
+    from .core.science import (association_scan, build_report, describe_dataset,
+                               leakage_audit, propose_hypothesis)
+    from .core.solver import solve
+    from .llm import make_client
+
+    task = Task(
+        task_id=args.name, name=args.name,
+        kind=args.kind, task_type=args.task_type,
+        data_path=args.data, target=args.target, smiles_col=args.smiles_col,
+        sequence_col=args.sequence_col, id_col=args.id_col,
+        metric=args.metric, split=args.split, test_frac=args.test_frac,
+        val_frac=args.val_frac, description=args.question or "",
+    )
+    ds = load_csv_task(task, data_root=args.data_root)
+
+    if args.genome:
+        g = Genome.from_dict(json.loads(Path(args.genome).read_text()))
+    elif args.archive:
+        from .core.archive import Archive
+        a = Archive.load(args.archive)
+        best = a.best()
+        if best is None:
+            print("archive has no accepted genome; falling back to the domain prior")
+            g = seed_genome(args.kind)
+        else:
+            g = best.genome
+            print(f"using evolved genome from {args.archive}: {best.node_id} "
+                  f"({best.objective:.4f})")
+    else:
+        g = seed_genome(args.kind)
+
+    pred = solve(g, ds)
+    print(f"\ntask: {args.name}  n={ds.n}  kind={args.kind}  split={args.split}")
+    print(f"genome: {g.short()}  ({pred.n_features} features)")
+    print(f"primary ({ds.task.metric}): {pred.scores['primary']:.4f}")
+    for k, v in sorted(pred.scores.items()):
+        if k != "primary":
+            print(f"  {k:10s} {v:.4f}")
+
+    rep = build_report(question=args.question or f"Analyse {args.name}",
+                       ds=ds, genome=g, predictions={"p_test": pred.p_test},
+                       analyses={"association": association_scan(ds)},
+                       audits=leakage_audit(ds, g) if args.audit else {})
+    if args.hypothesis:
+        rep["findings"].append({"claim": "hypothesis",
+                                "value": propose_hypothesis(
+                                    args.question or args.name, ds, make_client()),
+                                "evidence_class": "inferred", "confidence": 0.3})
+
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(rep, indent=2, default=str))
+    print(f"\nreport -> {out}")
+    if rep["vetoes"]:
+        print("\nVETOES (read these before believing the number):")
+        for v in rep["vetoes"]:
+            print(f"  ! {v}")
+    return 0
+
+
+def cmd_science(args: argparse.Namespace) -> int:
+    from .core.benchmarks import build_dataset
+    from .core.genome import seed_genome
+    from .core.science import (association_scan, describe_dataset, leakage_audit,
+                               scaffold_shift_audit)
+    from .llm import make_client
+
+    ds = build_dataset(args.task)
+    d = describe_dataset(ds)
+    print(json.dumps(d, indent=2, default=str))
+    if args.scan:
+        print("\nAssociation scan (BH-FDR controlled):")
+        _print(association_scan(ds))
+    if args.audit:
+        print("\nLeakage audit:")
+        _print(leakage_audit(ds, seed_genome(ds.task.kind)))
+    if args.shift:
+        print("\nScaffold-shift audit:")
+        _print(scaffold_shift_audit([args.task]))
+    if args.hypothesis:
+        print("\nHypothesis:")
+        _print(propose_hypothesis(args.question or f"Explain {args.task}", ds,
+                                  make_client()))
+    return 0
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    p = Path(args.run_dir) / "report.json"
+    if not p.exists():
+        print(f"no report at {p}")
+        return 1
+    d = json.loads(p.read_text())
+    print(json.dumps(d.get("summary", d), indent=2, default=str))
+    md = Path(args.run_dir) / "REPORT.md"
+    if md.exists() and args.markdown:
+        print("\n" + md.read_text())
+    return 0
+
+
+# --------------------------------------------------------------------------
+
+def build_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(
+        prog="rsi-bio",
+        description="Recursive self-improvement for AI in biomedicine.",
+    )
+    ap.add_argument("--version", action="version", version="rsi-bio 0.1.0")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("doctor", help="check environment, data and contracts")
+    p.add_argument("--net", action="store_true", help="also probe biomedical APIs")
+    p.set_defaults(func=cmd_doctor)
+
+    p = sub.add_parser("fetch", help="download public datasets with provenance")
+    p.add_argument("--all", action="store_true")
+    p.add_argument("--only", nargs="*")
+    p.add_argument("--dir", default="data/raw")
+    p.set_defaults(func=cmd_fetch)
+
+    p = sub.add_parser("tasks", help="list benchmarks and suites")
+    p.add_argument("--suites", action="store_true")
+    p.set_defaults(func=cmd_tasks)
+
+    p = sub.add_parser("bench", help="score a genome on a suite")
+    p.add_argument("--suite", default="admet_core")
+    p.add_argument("--kind")
+    p.add_argument("--genome")
+    p.add_argument("--archive")
+    p.add_argument("--run-dir", default="runs/bench")
+    p.set_defaults(func=cmd_bench)
+
+    p = sub.add_parser("evolve", help="run the self-improvement loop")
+    p.add_argument("--suite", default="admet_core")
+    p.add_argument("--generations", type=int, default=20)
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--run-dir", default=None)
+    p.add_argument("--provider", default=None,
+                   help="anthropic | openai | offline | auto")
+    p.add_argument("--alpha", type=float, default=0.05)
+    p.add_argument("--min-improvement", type=float, default=0.002)
+    p.add_argument("--regression-tol", type=float, default=0.01)
+    p.add_argument("--wall-s", type=float, default=120.0)
+    p.add_argument("--memory-mb", type=int, default=4096)
+    p.add_argument("--quiet", action="store_true")
+    p.set_defaults(func=cmd_evolve)
+
+    p = sub.add_parser("solve", help="solve your own CSV task")
+    p.add_argument("--data", required=True)
+    p.add_argument("--data-root", default=".")
+    p.add_argument("--name", default="user_task")
+    p.add_argument("--kind", default="tabular",
+                   choices=["tabular", "molecular", "protein", "peptide"])
+    p.add_argument("--task-type", default="classification",
+                   choices=["classification", "regression"])
+    p.add_argument("--target", required=True)
+    p.add_argument("--smiles-col")
+    p.add_argument("--sequence-col")
+    p.add_argument("--id-col")
+    p.add_argument("--metric", default="auc")
+    p.add_argument("--split", default="random",
+                   choices=["random", "scaffold", "cluster", "time"])
+    p.add_argument("--test-frac", type=float, default=0.2)
+    p.add_argument("--val-frac", type=float, default=0.15)
+    p.add_argument("--question", default="")
+    p.add_argument("--genome")
+    p.add_argument("--archive")
+    p.add_argument("--audit", action="store_true")
+    p.add_argument("--hypothesis", action="store_true")
+    p.add_argument("--out", default="reports/solution.json")
+    p.set_defaults(func=cmd_solve)
+
+    p = sub.add_parser("science", help="describe / analyse a benchmark dataset")
+    p.add_argument("--task", required=True)
+    p.add_argument("--scan", action="store_true")
+    p.add_argument("--audit", action="store_true")
+    p.add_argument("--shift", action="store_true")
+    p.add_argument("--hypothesis", action="store_true")
+    p.add_argument("--question", default="")
+    p.set_defaults(func=cmd_science)
+
+    p = sub.add_parser("report", help="summarise a run directory")
+    p.add_argument("--run-dir", required=True)
+    p.add_argument("--markdown", action="store_true")
+    p.set_defaults(func=cmd_report)
+    return ap
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = build_parser()
+    args = ap.parse_args(argv)
+    return int(args.func(args) or 0)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

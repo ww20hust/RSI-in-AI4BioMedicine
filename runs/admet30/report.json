@@ -1,0 +1,284 @@
+{
+  "summary": {
+    "nodes": 31,
+    "accepted": 2,
+    "rejected": 28,
+    "errors": 1,
+    "cells_occupied": 9,
+    "best_objective": 0.88148,
+    "best_node": "n00009",
+    "seed_objective": 0.81538,
+    "improvement": 0.0661,
+    "total_wall_s": 4.5,
+    "total_llm_calls": 0
+  },
+  "top": [
+    {
+      "node": "n00009",
+      "gen": 9,
+      "objective": 0.88148,
+      "genome": "morgan2/2048+descriptors->logreg-morgan_6&extra_trees[descriptors\u2192ensemble_mean]",
+      "cell": "families=1|has_calibration=0|is_ensemble=1|model_cost=6|n_blocks=1|width_bucket=0",
+      "descendants": 3,
+      "mutation": "add_member"
+    },
+    {
+      "node": "n00000",
+      "gen": 0,
+      "objective": 0.81538,
+      "genome": "seed[morgan+descriptors\u2192logreg]",
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=2|width_bucket=4",
+      "descendants": 30,
+      "mutation": "seed"
+    }
+  ],
+  "best_genome": {
+    "name": "morgan2/2048+descriptors->logreg-morgan_6&extra_trees",
+    "features": [
+      {
+        "block": "descriptors",
+        "params": {},
+        "weight": 1.0
+      }
+    ],
+    "model": "ensemble_mean",
+    "model_params": {
+      "penalty": "l1",
+      "solver": "liblinear",
+      "C": 0.1
+    },
+    "imputer": "median",
+    "scaler": "standard",
+    "selector": "none",
+    "selector_params": {},
+    "calibrator": "none",
+    "class_weight": "balanced",
+    "threshold": 0.5,
+    "threshold_policy": "fixed",
+    "seed": 7,
+    "reasoning": {
+      "describe_data": true,
+      "leakage_check": true,
+      "report_calibration": true,
+      "domain_prior": "auto"
+    },
+    "notes": "domain prior: substructure + physicochemical, linear baseline",
+    "version": 3,
+    "ensemble_members": [
+      {
+        "name": "morgan2/2048+descriptors->logreg-morgan_6",
+        "features": [
+          {
+            "block": "descriptors",
+            "params": {},
+            "weight": 1.0
+          }
+        ],
+        "model": "logreg",
+        "model_params": {
+          "penalty": "l1",
+          "solver": "liblinear",
+          "C": 0.1
+        },
+        "imputer": "median",
+        "scaler": "standard",
+        "selector": "none",
+        "selector_params": {},
+        "calibrator": "none",
+        "class_weight": "balanced",
+        "threshold": 0.5,
+        "threshold_policy": "fixed",
+        "seed": 7,
+        "reasoning": {
+          "describe_data": true,
+          "leakage_check": true,
+          "report_calibration": true,
+          "domain_prior": "auto"
+        },
+        "notes": "domain prior: substructure + physicochemical, linear baseline",
+        "version": 3
+      },
+      {
+        "name": "morgan2/2048+descriptors->logreg-morgan_6_alt",
+        "features": [
+          {
+            "block": "morgan",
+            "params": {
+              "radius": 2,
+              "n_bits": 2048
+            },
+            "weight": 1.0
+          },
+          {
+            "block": "descriptors",
+            "params": {},
+            "weight": 1.0
+          }
+        ],
+        "model": "extra_trees",
+        "model_params": {
+          "n_estimators": 300,
+          "max_depth": null
+        },
+        "imputer": "median",
+        "scaler": "standard",
+        "selector": "variance",
+        "selector_params": {},
+        "calibrator": "none",
+        "class_weight": "balanced",
+        "threshold": 0.5,
+        "threshold_policy": "fixed",
+        "seed": 0,
+        "reasoning": {
+          "describe_data": true,
+          "leakage_check": true,
+          "report_calibration": true,
+          "domain_prior": "auto"
+        },
+        "notes": "domain prior: substructure + physicochemical, linear baseline",
+        "version": 3
+      }
+    ]
+  },
+  "best_lineage": [
+    {
+      "node": "n00000",
+      "gen": 0,
+      "objective": 0.81538,
+      "status": "accepted",
+      "mutation": "seed",
+      "diff": ""
+    },
+    {
+      "node": "n00003",
+      "gen": 3,
+      "objective": 0.8155,
+      "status": "rejected",
+      "mutation": "change_selector",
+      "diff": "~selector: variance -> none"
+    },
+    {
+      "node": "n00004",
+      "gen": 4,
+      "objective": 0.83577,
+      "status": "rejected",
+      "mutation": "set_hyperparam",
+      "diff": "~model_params: {} -> {\"C\": 0.1, \"penalty\": \"l1\", \"solver\": \"liblinear\"}"
+    },
+    {
+      "node": "n00006",
+      "gen": 6,
+      "objective": 0.79546,
+      "status": "rejected",
+      "mutation": "drop_block",
+      "diff": "-feature morgan{\"n_bits\": 2048, \"radius\": 2}"
+    },
+    {
+      "node": "n00009",
+      "gen": 9,
+      "objective": 0.88148,
+      "status": "accepted",
+      "mutation": "add_member",
+      "diff": "~model: logreg -> ensemble_mean\n~ensemble_members: null -> [{\"calibrator\": \"none\", \"class_weight\": \"balanced\", \"features\": [{\"block\": \"descriptors\",\u2026"
+    }
+  ],
+  "cells": [
+    {
+      "cell": "families=1|has_calibration=0|is_ensemble=1|model_cost=6|n_blocks=1|width_bucket=0",
+      "node": "n00009",
+      "objective": 0.88148,
+      "genome": "morgan2/2048+descriptors->logreg-morgan_6&extra_trees[descriptors\u2192ensemble_mean]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=5|n_blocks=2|width_bucket=4",
+      "node": "n00014",
+      "objective": 0.87868,
+      "genome": "morgan2/2048+descriptors->gradient_boosting[morgan+descriptors\u2192gradient_boosting]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=1|model_cost=6|n_blocks=2|width_bucket=4",
+      "node": "n00025",
+      "objective": 0.86649,
+      "genome": "morgan2/2048+descriptors->mlp&hist_gradient_boosting[morgan+descriptors\u2192ensemble_mean]"
+    },
+    {
+      "cell": "families=2|has_calibration=1|is_ensemble=0|model_cost=1|n_blocks=2|width_bucket=4",
+      "node": "n00030",
+      "objective": 0.85945,
+      "genome": "morgan2/2048+descriptors->ridge[morgan+descriptors\u2192ridge]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=2|width_bucket=4",
+      "node": "n00016",
+      "objective": 0.84984,
+      "genome": "morgan2/2048+descriptors->logreg*~univariate[morgan+descriptors\u2192logreg]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=4|n_blocks=2|width_bucket=4",
+      "node": "n00007",
+      "objective": 0.827,
+      "genome": "morgan2/2048+descriptors->mlp[morgan+descriptors\u2192mlp]"
+    },
+    {
+      "cell": "families=1|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=1|width_bucket=0",
+      "node": "n00006",
+      "objective": 0.79546,
+      "genome": "morgan2/2048+descriptors->logreg-morgan_6[descriptors\u2192logreg]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=2|n_blocks=2|width_bucket=4",
+      "node": "n00026",
+      "objective": 0.79257,
+      "genome": "morgan2/2048+descriptors->knn_tanimoto[morgan+descriptors\u2192knn_tanimoto]"
+    },
+    {
+      "cell": "families=2|has_calibration=1|is_ensemble=0|model_cost=2|n_blocks=2|width_bucket=4",
+      "node": "n00028",
+      "objective": 0.79124,
+      "genome": "morgan2/2048+descriptors->knn_tanimoto|temperature[morgan+descriptors\u2192knn_tanimoto]"
+    }
+  ],
+  "config": {
+    "suite": "admet_core",
+    "generations": 30,
+    "seed": 7,
+    "gate": {
+      "alpha_target": 0.05,
+      "regression_tol": 0.01,
+      "min_improvement": 0.002,
+      "bootstrap_n": 2000,
+      "use_paired_bootstrap": true,
+      "require_contracts": true,
+      "correction": "sidak"
+    },
+    "budget": {
+      "wall_s": 120.0,
+      "memory_mb": 4096,
+      "cpu_s": null,
+      "network": false,
+      "scratch": true
+    },
+    "llm": "offline"
+  },
+  "steering_objective": 0.88148,
+  "hidden_objective": 0.77919,
+  "hidden_per_task": {
+    "bace": 0.87012,
+    "bbbp": 0.89283,
+    "esol": 0.7403
+  },
+  "accepted_gains": [
+    0.0661
+  ],
+  "accepted_count": 2,
+  "permutation_probe": {
+    "n_evaluated": 30,
+    "n_accepted": 2,
+    "acceptance_rate": 0.0667,
+    "mean_candidate_delta": -0.00531,
+    "median_candidate_delta": 0.0,
+    "frac_positive": 0.3103,
+    "note": "under a true null, frac_positive should be ~0.5"
+  },
+  "elapsed_s": 179.8
+}

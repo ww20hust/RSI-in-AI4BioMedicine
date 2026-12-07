@@ -1,0 +1,52 @@
+contracts: PASS (13 checks)
+==============================================================================
+RSI-Bio run  suite=protein_engineering  generations=25
+  tasks=['pg_blat_ecolx_stiffler_2015', 'pg_p53_human_kotler_2018', 'pg_pten_human_mighell_2018', 'pg_brca1_human_findlay_2018']
+  steering=['pg_blat_ecolx_stiffler_2015', 'pg_p53_human_kotler_2018', 'pg_pten_human_mighell_2018']  protected=['pg_brca1_human_findlay_2018']
+  llm=offline  archive=runs/protein25
+==============================================================================
+
+[gen 0] seed seed[tabular→logreg] objective=0.74871
+          pg_blat_ecolx_stiffler_2015 0.79264
+          pg_p53_human_kotler_2018 0.80806
+          pg_pten_human_mighell_2018 0.64542
+[gen   1] reject  change_preproc   seed%sel[tabular→logreg]                   obj=0.74871 (+0.00000)  improvement +0.0000 below min_improvement 0.002
+[gen   2] reject  set_hyperparam   tabular->logreg*[tabular→logreg]           obj=0.74871 (+0.00000)  improvement +0.0000 below min_improvement 0.002
+[gen   3] reject  add_calibration  seed|isotonic[tabular→logreg]              obj=0.74871 (+0.00000)  improvement +0.0000 below min_improvement 0.002
+[gen   4] reject  add_calibration  seed|isotonic|temperature[tabular→logreg]  obj=0.74871 (+0.00000)  improvement +0.0000 below min_improvement 0.002
+[gen   5] reject  add_member       seed|isotonic&knn_tanimoto[tabular→ensemble_rank] obj=0.76493 (+0.01622)  not significant (p=3.0000 >= alpha=0.00256)
+[gen   6] reject  change_selector  seed|isotonic&knn_tanimoto~univariate[tabular→ensemble_rank] obj=0.76493 (+0.01622)  not significant (p=3.0000 >= alpha=0.00270)
+[gen   7] reject  add_member       seed|isotonic&random_forest[tabular→ensemble_rank] obj=0.79921 (+0.05050)  not significant (p=3.0000 >= alpha=0.00285)
+[gen   8] reject  set_hyperparam   tabular->logreg*[tabular→logreg]           obj=0.74854 (-0.00017)  improvement -0.0002 below min_improvement 0.002
+[gen   9] ACCEPT swap_model       tabular->gradient_boosting[tabular→gradient_boosting] obj=0.80840 (+0.05969)  accepted: delta +0.0597, p=0.00150 < alpha=0.00320
+[gen  10] reject  set_hyperparam   tabular->gradient_boosting*[tabular→gradient_boosting] obj=0.80106 (-0.00734)  improvement -0.0073 below min_improvement 0.002
+[gen  11] reject  change_preproc   seed|isotonic&random_forest%sel[tabular→ensemble_rank] obj=0.79921 (-0.00919)  improvement -0.0092 below min_improvement 0.002
+[gen  12] reject  add_member       seed|isotonic&random_forest[tabular→ensemble_mean] obj=0.80381 (-0.00459)  improvement -0.0046 below min_improvement 0.002
+[gen  13] reject  swap_model       tabular->random_forest[tabular→random_forest] obj=0.81836 (+0.00997)  rejected_marginal
+[gen  14] reject  swap_model       tabular->mlp[tabular→mlp]                  obj=0.76217 (-0.04623)  improvement -0.0462 below min_improvement 0.002
+[gen  15] reject  add_member       seed|isotonic&random_forest[tabular→ensemble_mean] obj=0.79040 (-0.01800)  improvement -0.0180 below min_improvement 0.002
+[gen  16] reject  add_member       seed|isotonic&extra_trees[tabular→ensemble_rank] obj=0.79418 (-0.01422)  improvement -0.0142 below min_improvement 0.002
+[gen  17] reject  add_member       tabular->mlp&logreg[tabular→ensemble_rank] obj=0.76245 (-0.04595)  improvement -0.0460 below min_improvement 0.002
+[gen  18] reject  change_preproc   tabular->gradient_boosting%sca[tabular→gradient_boosting] obj=0.80816 (-0.00024)  improvement -0.0002 below min_improvement 0.002
+[gen  19] reject  set_hyperparam   tabular->logreg*[tabular→logreg]           obj=0.74770 (-0.06070)  improvement -0.0607 below min_improvement 0.002
+[gen  20] reject  change_preproc   tabular->random_forest%imp[tabular→random_forest] obj=0.81836 (+0.00997)  rejected_marginal
+[gen  21] reject  swap_model       tabular->svm_rbf[tabular→svm_rbf]          obj=0.76079 (-0.04761)  improvement -0.0476 below min_improvement 0.002
+[gen  22] reject  add_member       tabular->random_forest&extra_trees[tabular→ensemble_mean] obj=0.81531 (+0.00691)  not significant (p=0.9105 >= alpha=0.01695)
+[gen  23] ACCEPT swap_model       tabular->random_forest[tabular→random_forest] obj=0.81795 (+0.00955)  accepted: delta +0.0096, p=0.02400 < alpha=0.02532
+[gen  24] reject  set_hyperparam   tabular->mlp*[tabular→mlp]                 obj=0.75405 (-0.06390)  improvement -0.0639 below min_improvement 0.002
+[gen  25] reject  change_selector  tabular->svm_rbf~model[tabular→svm_rbf]    obj=0.00000 (-0.81795)  error: ValueError: Unknown label type: continuous. Maybe you
+
+==============================================================================
+SUMMARY
+  nodes                  26
+  accepted               3
+  rejected               22
+  errors                 1
+  cells_occupied         7
+  best_objective         0.81795
+  best_node              n00023
+  seed_objective         0.74871
+  improvement            0.06924
+  total_wall_s           0.2
+  total_llm_calls        0
+==============================================================================

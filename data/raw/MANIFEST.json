@@ -1,0 +1,90 @@
+{
+  "bace": {
+    "bytes": 3897767,
+    "cached": false,
+    "citation": "Subramanian et al. (2016) Computational modeling of beta-secretase 1 (BACE-1) inhibitors. JCIM.",
+    "fetched_at": "2026-12-07T08:31:10Z",
+    "license": "CC0 (MoleculeNet)",
+    "name": "bace",
+    "path": "data/raw/bace.csv",
+    "sha256": "f3fb9ce90bada3e2bd6148b0df13f8f8145a357bf87df0dd5b391ede974fc737",
+    "url": "https://deepchemdata.s3-us-west-1.amazonaws.com/datasets/bace.csv"
+  },
+  "bbbp": {
+    "bytes": 148743,
+    "cached": false,
+    "citation": "Martins et al. (2012) A Bayesian approach to in silico blood-brain barrier penetration modeling. JCIM 52:1686-1697.",
+    "fetched_at": "2026-12-07T08:31:06Z",
+    "license": "CC0 (MoleculeNet)",
+    "name": "bbbp",
+    "path": "data/raw/BBBP.csv",
+    "sha256": "d07a38487aeac5cee5508413e468043ef3097451d2a112701c2d60be9ec6b662",
+    "url": "https://deepchemdata.s3-us-west-1.amazonaws.com/datasets/BBBP.csv"
+  },
+  "clinvar_brca1": {
+    "bytes": 405,
+    "cached": false,
+    "citation": "Landrum et al. (2018) ClinVar. Nucleic Acids Research 46:D1062.",
+    "fetched_at": "2026-12-07T08:31:19Z",
+    "license": "Public domain (NCBI)",
+    "name": "clinvar_brca1",
+    "path": "data/raw/clinvar_brca1_ids.json",
+    "sha256": "dc2a56634e214b9e03ac90c7e64ee4a3575c2e7e2ee0d7e334352bcf879f081f",
+    "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=clinvar&term=BRCA1%5Bgene%5D+AND+single+nucleotide+variant%5Bvariant+type%5D&retmax=5000&retmode=json"
+  },
+  "esol": {
+    "bytes": 96699,
+    "cached": false,
+    "citation": "Delaney, J. S. (2004) ESOL: Estimating Aqueous Solubility. J Chem Inf Comput Sci 44(3):1000-1005.",
+    "fetched_at": "2026-12-07T08:31:04Z",
+    "license": "CC0 / public domain (MoleculeNet, Wu et al. 2018)",
+    "name": "esol",
+    "path": "data/raw/delaney-processed.csv",
+    "sha256": "8c06a76f0c6487d29ab0f903e6a7a7139f189ab3c1178f159c8be8964602f189",
+    "url": "https://deepchemdata.s3-us-west-1.amazonaws.com/datasets/delaney-processed.csv"
+  },
+  "freesolv": {
+    "bytes": 32060,
+    "cached": false,
+    "citation": "Mobley & Guthrie (2014) FreeSolv database. JCAMD 28:711-720.",
+    "fetched_at": "2026-12-07T08:31:14Z",
+    "license": "CC0 (MoleculeNet)",
+    "name": "freesolv",
+    "path": "data/raw/SAMPL.csv",
+    "sha256": "ab5895d914ee87cb563bd7b9611e869527bba45bec6b014d34dc495a0f9dcb72",
+    "url": "https://deepchemdata.s3-us-west-1.amazonaws.com/datasets/SAMPL.csv"
+  },
+  "hiv": {
+    "bytes": 2193844,
+    "cached": false,
+    "citation": "MoleculeNet (Wu et al. 2018); original from ChEMBL HIV assays.",
+    "fetched_at": "2026-12-07T08:31:17Z",
+    "license": "CC0 (MoleculeNet)",
+    "name": "hiv",
+    "path": "data/raw/HIV.csv",
+    "sha256": "9ffa7fe57dc86c342627ee1d5255e937e2ab812393c73c4d16c697022f6e1d22",
+    "url": "https://deepchemdata.s3-us-west-1.amazonaws.com/datasets/HIV.csv"
+  },
+  "lipophilicity": {
+    "bytes": 282606,
+    "cached": false,
+    "citation": "ChEMBL-derived; MoleculeNet (Wu et al. 2018) benchmark.",
+    "fetched_at": "2026-12-07T08:31:12Z",
+    "license": "CC0 (MoleculeNet)",
+    "name": "lipophilicity",
+    "path": "data/raw/Lipophilicity.csv",
+    "sha256": "aed41590cb30609d51d8e08ad3ff06495a76e80e211358801f596b10da69bacd",
+    "url": "https://deepchemdata.s3-us-west-1.amazonaws.com/datasets/Lipophilicity.csv"
+  },
+  "tox21": {
+    "bytes": 125310,
+    "cached": false,
+    "citation": "Mayr et al. (2016) DeepTox. Frontiers in Environmental Science 3:80.",
+    "fetched_at": "2026-12-07T08:31:18Z",
+    "license": "CC0 (MoleculeNet)",
+    "name": "tox21",
+    "path": "data/raw/tox21.csv.gz",
+    "sha256": "48b34e4e59a2bae6f95734cd206c1869ab355f50a5e50bb7371a21f861d5e297",
+    "url": "https://raw.githubusercontent.com/deepchem/deepchem/master/datasets/tox21.csv.gz"
+  }
+}

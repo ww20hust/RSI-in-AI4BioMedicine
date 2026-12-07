@@ -1,0 +1,56 @@
+contracts: PASS (13 checks)
+==============================================================================
+RSI-Bio run  suite=admet_core  generations=30
+  tasks=['bace', 'bbbp', 'esol']
+  steering=['bace', 'bbbp']  protected=['esol']
+  llm=offline  archive=runs/admet30
+==============================================================================
+
+[gen 0] seed seed[morgan+descriptors→logreg] objective=0.81538
+          bace                   0.78867
+          bbbp                   0.84209
+[gen   1] reject  swap_model       morgan2/2048+descriptors->ridge[morgan+descriptors→ridge] obj=0.79982 (-0.01556)  improvement -0.0156 below min_improvement 0.002
+[gen   2] reject  change_preproc   seed%imp[morgan+descriptors→logreg]        obj=0.81538 (+0.00000)  improvement +0.0000 below min_improvement 0.002
+[gen   3] reject  change_selector  seed~none[morgan+descriptors→logreg]       obj=0.81550 (+0.00012)  improvement +0.0001 below min_improvement 0.002
+[gen   4] reject  set_hyperparam   morgan2/2048+descriptors->logreg*[morgan+descriptors→logreg] obj=0.83577 (+0.02039)  not significant (p=0.0910 >= alpha=0.00197)
+[gen   5] reject  drop_block       morgan2/2048+descriptors->logreg-morgan[descriptors→logreg] obj=0.79543 (-0.01995)  improvement -0.0200 below min_improvement 0.002
+[gen   6] reject  drop_block       morgan2/2048+descriptors->logreg-morgan_6[descriptors→logreg] obj=0.79546 (-0.01992)  improvement -0.0199 below min_improvement 0.002
+[gen   7] reject  swap_model       morgan2/2048+descriptors->mlp[morgan+descriptors→mlp] obj=0.82700 (+0.01162)  not significant (p=0.3650 >= alpha=0.00223)
+[gen   8] reject  threshold_policy morgan2/2048+descriptors->logreg-morgan_6@prevalence[descriptors→logreg] obj=0.79546 (-0.01992)  improvement -0.0199 below min_improvement 0.002
+[gen   9] ACCEPT add_member       morgan2/2048+descriptors->logreg-morgan_6&extra_trees[descriptors→ensemble_mean] obj=0.88148 (+0.06610)  accepted: delta +0.0661, p=0.00100 < alpha=0.00244
+[gen  10] reject  change_preproc   morgan2/2048+descriptors->logreg-morgan_6&extra_trees%sca[descriptors→ensemble_mean] obj=0.88148 (+0.00000)  improvement +0.0000 below min_improvement 0.002
+[gen  11] reject  change_selector  morgan2/2048+descriptors->logreg-morgan_6&extra_trees~univariate[descriptors→ensemble_mean] obj=0.88148 (+0.00000)  improvement +0.0000 below min_improvement 0.002
+[gen  12] reject  add_block        descriptors->ensemble_mean+scaffold[descriptors+scaffold→ensemble_mean] obj=0.00000 (-0.88148)  error: unknown model 'ensemble_mean'
+[gen  13] reject  change_preproc   morgan2/2048+descriptors->logreg-morgan_6%imp[descriptors→logreg] obj=0.79546 (-0.08602)  improvement -0.0860 below min_improvement 0.002
+[gen  14] reject  swap_model       morgan2/2048+descriptors->gradient_boosting[morgan+descriptors→gradient_boosting] obj=0.87868 (-0.00280)  improvement -0.0028 below min_improvement 0.002
+[gen  15] reject  swap_model       morgan2/2048+descriptors->naive_bayes[morgan+descriptors→naive_bayes] obj=0.62470 (-0.25678)  improvement -0.2568 below min_improvement 0.002
+[gen  16] reject  change_selector  morgan2/2048+descriptors->logreg*~univariate[morgan+descriptors→logreg] obj=0.84984 (-0.03163)  improvement -0.0316 below min_improvement 0.002
+[gen  17] reject  set_hyperparam   morgan2/2048+descriptors->gradient_boosting*[morgan+descriptors→gradient_boosting] obj=0.87654 (-0.00494)  improvement -0.0049 below min_improvement 0.002
+[gen  18] reject  change_preproc   morgan2/2048+descriptors->logreg-morgan_6%sca[descriptors→logreg] obj=0.79442 (-0.08706)  improvement -0.0871 below min_improvement 0.002
+[gen  19] reject  add_member       morgan2/2048+descriptors->logreg-morgan_6&extra_trees_19[descriptors→ensemble_mean] obj=0.88148 (+0.00000)  improvement +0.0000 below min_improvement 0.002
+[gen  20] reject  change_preproc   morgan2/2048+descriptors->logreg*~univariate%sel[morgan+descriptors→logreg] obj=0.83577 (-0.04571)  improvement -0.0457 below min_improvement 0.002
+[gen  21] reject  set_hyperparam   morgan2/2048+descriptors->gradient_boosting*_21[morgan+descriptors→gradient_boosting] obj=0.87657 (-0.00490)  improvement -0.0049 below min_improvement 0.002
+[gen  22] reject  swap_model       morgan2/2048+descriptors->naive_bayes_22[morgan+descriptors→naive_bayes] obj=0.62470 (-0.25678)  improvement -0.2568 below min_improvement 0.002
+[gen  23] reject  change_selector  morgan2/2048+descriptors->logreg-morgan_6~variance[descriptors→logreg] obj=0.79546 (-0.08602)  improvement -0.0860 below min_improvement 0.002
+[gen  24] reject  add_member       morgan2/2048+descriptors->logreg-morgan_6&knn_tanimoto[descriptors→ensemble_mean] obj=0.86518 (-0.01630)  improvement -0.0163 below min_improvement 0.002
+[gen  25] reject  add_member       morgan2/2048+descriptors->mlp&hist_gradient_boosting[morgan+descriptors→ensemble_mean] obj=0.86649 (-0.01499)  improvement -0.0150 below min_improvement 0.002
+[gen  26] reject  swap_model       morgan2/2048+descriptors->knn_tanimoto[morgan+descriptors→knn_tanimoto] obj=0.79257 (-0.08891)  improvement -0.0889 below min_improvement 0.002
+[gen  27] reject  change_selector  morgan2/2048+descriptors->gradient_boosting~univariate[morgan+descriptors→gradient_boosting] obj=0.87667 (-0.00480)  improvement -0.0048 below min_improvement 0.002
+[gen  28] reject  add_calibration  morgan2/2048+descriptors->knn_tanimoto|temperature[morgan+descriptors→knn_tanimoto] obj=0.79124 (-0.09024)  improvement -0.0902 below min_improvement 0.002
+[gen  29] reject  threshold_policy morgan2/2048+descriptors->logreg-morgan_6@cost[descriptors→logreg] obj=0.79546 (-0.08602)  improvement -0.0860 below min_improvement 0.002
+[gen  30] reject  swap_model       morgan2/2048+descriptors->ridge[morgan+descriptors→ridge] obj=0.85945 (-0.02203)  improvement -0.0220 below min_improvement 0.002
+
+==============================================================================
+SUMMARY
+  nodes                  31
+  accepted               2
+  rejected               28
+  errors                 1
+  cells_occupied         9
+  best_objective         0.88148
+  best_node              n00009
+  seed_objective         0.81538
+  improvement            0.0661
+  total_wall_s           4.5
+  total_llm_calls        0
+==============================================================================
