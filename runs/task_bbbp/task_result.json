@@ -1,0 +1,385 @@
+{
+  "summary": {
+    "task": "BBBP",
+    "kind": "molecular",
+    "task_type": "classification",
+    "metric": "auc",
+    "split": "scaffold",
+    "seed_objective": 0.84209,
+    "best_objective": 0.90759,
+    "improvement": 0.0655,
+    "relative_improvement": 0.0778,
+    "generations": 30,
+    "accepted": 1,
+    "best_genome": "morgan2/2048+descriptors->random_forest|platt[morgan+descriptors\u2192random_forest]",
+    "vetoes": [
+      "identity probe AUC 0.76: identifiers partially encode the label. Headline performance must not be reported as mechanism."
+    ],
+    "elapsed_s": 94.7
+  },
+  "inferred": {
+    "task_id": "BBBP",
+    "kind": "molecular",
+    "task_type": "classification",
+    "target": "p_np",
+    "metric": "auc",
+    "split": "scaffold",
+    "smiles_col": "smiles",
+    "notes": [
+      "target inferred as 'p_np'",
+      "task_type inferred as 'classification' (target has 2 distinct values)",
+      "kind inferred as 'molecular' from column 'smiles' (SMILES syntax)",
+      "metric inferred as 'auc' (prevalence 76.4%)",
+      "split inferred as 'scaffold' (molecular task: random splits leak near-duplicate chemistry)"
+    ],
+    "warnings": []
+  },
+  "baseline_scores": {
+    "auc": 0.84209,
+    "auprc": 0.93083,
+    "ef10": 1.29143,
+    "ef5": 1.32372,
+    "recall5": 0.06731,
+    "ece": 0.12408,
+    "primary": 0.84209
+  },
+  "best_scores": {
+    "auc": 0.90759,
+    "auprc": 0.96599,
+    "ef10": 1.32372,
+    "ef5": 1.32372,
+    "recall5": 0.06731,
+    "ece": 0.06464,
+    "primary": 0.90759
+  },
+  "best_genome": {
+    "name": "morgan2/2048+descriptors->random_forest|platt",
+    "features": [
+      {
+        "block": "morgan",
+        "params": {
+          "radius": 2,
+          "n_bits": 2048
+        },
+        "weight": 1.0
+      },
+      {
+        "block": "descriptors",
+        "params": {},
+        "weight": 1.0
+      }
+    ],
+    "model": "random_forest",
+    "model_params": {
+      "n_estimators": 400,
+      "max_depth": 12,
+      "min_samples_leaf": 2
+    },
+    "imputer": "median",
+    "scaler": "none",
+    "selector": "variance",
+    "selector_params": {},
+    "calibrator": "platt",
+    "class_weight": "balanced",
+    "threshold": 0.5,
+    "threshold_policy": "fixed",
+    "seed": 0,
+    "reasoning": {
+      "describe_data": true,
+      "leakage_check": true,
+      "report_calibration": true,
+      "domain_prior": "auto"
+    },
+    "notes": "domain prior: substructure + physicochemical, linear baseline",
+    "version": 3
+  },
+  "history": [
+    {
+      "gen": 1,
+      "op": "swap_model",
+      "accepted": false,
+      "delta": 0.0655,
+      "objective": 0.90759,
+      "reason": "not significant (p=0.1280 >= alpha=0.05000)"
+    },
+    {
+      "gen": 2,
+      "op": "swap_model",
+      "accepted": false,
+      "delta": 0.06398,
+      "objective": 0.90607,
+      "reason": "not significant (p=0.1170 >= alpha=0.05000)"
+    },
+    {
+      "gen": 3,
+      "op": "set_hyperparam",
+      "accepted": false,
+      "delta": 0.05693,
+      "objective": 0.89902,
+      "reason": "not significant (p=0.1240 >= alpha=0.05000)"
+    },
+    {
+      "gen": 4,
+      "op": "swap_model",
+      "accepted": false,
+      "delta": 0.0,
+      "objective": 0.8105,
+      "reason": "regression on protected task BBBP (-0.0316)"
+    },
+    {
+      "gen": 5,
+      "op": "change_selector",
+      "accepted": false,
+      "delta": 0.06382,
+      "objective": 0.90591,
+      "reason": "not significant (p=0.1385 >= alpha=0.05000)"
+    },
+    {
+      "gen": 6,
+      "op": "drop_block",
+      "accepted": false,
+      "delta": 0.03892,
+      "objective": 0.88101,
+      "reason": "not significant (p=0.1875 >= alpha=0.05000)"
+    },
+    {
+      "gen": 7,
+      "op": "swap_model",
+      "accepted": false,
+      "delta": -0.00584,
+      "objective": 0.83625,
+      "reason": "improvement -0.0058 below min_improvement 0.005"
+    },
+    {
+      "gen": 8,
+      "op": "swap_model",
+      "accepted": false,
+      "delta": 0.03608,
+      "objective": 0.87817,
+      "reason": "not significant (p=0.9445 >= alpha=0.05000)"
+    },
+    {
+      "gen": 9,
+      "op": "add_member",
+      "accepted": false,
+      "delta": 0.03016,
+      "objective": 0.87226,
+      "reason": "not significant (p=1.0000 >= alpha=0.05000)"
+    },
+    {
+      "gen": 10,
+      "op": "change_selector",
+      "accepted": false,
+      "delta": 0.03016,
+      "objective": 0.87226,
+      "reason": "not significant (p=1.0000 >= alpha=0.05000)"
+    },
+    {
+      "gen": 11,
+      "op": "swap_model",
+      "accepted": false,
+      "delta": 0.03389,
+      "objective": 0.87598,
+      "reason": "not significant (p=0.4110 >= alpha=0.05000)"
+    },
+    {
+      "gen": 12,
+      "op": "swap_model",
+      "accepted": false,
+      "delta": 0.03386,
+      "objective": 0.87595,
+      "reason": "not significant (p=0.9425 >= alpha=0.05000)"
+    },
+    {
+      "gen": 13,
+      "op": "swap_model",
+      "accepted": false,
+      "delta": 0.00252,
+      "objective": 0.84461,
+      "reason": "improvement +0.0025 below min_improvement 0.005"
+    },
+    {
+      "gen": 14,
+      "op": "swap_model",
+      "accepted": false,
+      "delta": 0.03553,
+      "objective": 0.87762,
+      "reason": "not significant (p=0.4780 >= alpha=0.05000)"
+    },
+    {
+      "gen": 15,
+      "op": "add_block",
+      "accepted": false,
+      "delta": 0.04195,
+      "objective": 0.88404,
+      "reason": "not significant (p=0.3080 >= alpha=0.05000)"
+    },
+    {
+      "gen": 16,
+      "op": "swap_model",
+      "accepted": false,
+      "delta": -0.00347,
+      "objective": 0.83862,
+      "reason": "improvement -0.0035 below min_improvement 0.005"
+    },
+    {
+      "gen": 17,
+      "op": "retune_block",
+      "accepted": false,
+      "delta": 0.02769,
+      "objective": 0.86978,
+      "reason": "not significant (p=0.2980 >= alpha=0.05000)"
+    },
+    {
+      "gen": 18,
+      "op": "swap_model",
+      "accepted": false,
+      "delta": -0.009,
+      "objective": 0.8331,
+      "reason": "improvement -0.0090 below min_improvement 0.005"
+    },
+    {
+      "gen": 19,
+      "op": "add_member",
+      "accepted": false,
+      "delta": 0.04395,
+      "objective": 0.88604,
+      "reason": "not significant (p=0.3265 >= alpha=0.05000)"
+    },
+    {
+      "gen": 20,
+      "op": "change_preproc",
+      "accepted": false,
+      "delta": 0.0,
+      "objective": 0.84209,
+      "reason": "improvement +0.0000 below min_improvement 0.005"
+    },
+    {
+      "gen": 21,
+      "op": "retune_block",
+      "accepted": false,
+      "delta": 0.02618,
+      "objective": 0.86827,
+      "reason": "not significant (p=0.3505 >= alpha=0.05000)"
+    },
+    {
+      "gen": 22,
+      "op": "swap_model",
+      "accepted": false,
+      "delta": 0.02053,
+      "objective": 0.86262,
+      "reason": "not significant (p=0.8465 >= alpha=0.05000)"
+    },
+    {
+      "gen": 23,
+      "op": "add_block",
+      "accepted": false,
+      "delta": 0.0649,
+      "objective": 0.90699,
+      "reason": "not significant (p=0.1090 >= alpha=0.05000)"
+    },
+    {
+      "gen": 24,
+      "op": "drop_block",
+      "accepted": false,
+      "delta": 0.04102,
+      "objective": 0.88311,
+      "reason": "not significant (p=0.1935 >= alpha=0.05000)"
+    },
+    {
+      "gen": 25,
+      "op": "add_calibration",
+      "accepted": false,
+      "delta": 0.04102,
+      "objective": 0.88311,
+      "reason": "not significant (p=0.1845 >= alpha=0.05000)"
+    },
+    {
+      "gen": 26,
+      "op": "change_selector",
+      "accepted": false,
+      "delta": 0.00221,
+      "objective": 0.8443,
+      "reason": "improvement +0.0022 below min_improvement 0.005"
+    },
+    {
+      "gen": 27,
+      "op": "threshold_policy",
+      "accepted": false,
+      "delta": 0.03389,
+      "objective": 0.87598,
+      "reason": "not significant (p=0.4145 >= alpha=0.05000)"
+    },
+    {
+      "gen": 28,
+      "op": "drop_block",
+      "accepted": false,
+      "delta": 0.01423,
+      "objective": 0.85632,
+      "reason": "not significant (p=0.4800 >= alpha=0.05000)"
+    },
+    {
+      "gen": 29,
+      "op": "change_preproc",
+      "accepted": false,
+      "delta": 0.01961,
+      "objective": 0.8617,
+      "reason": "not significant (p=0.8185 >= alpha=0.05000)"
+    },
+    {
+      "gen": 30,
+      "op": "add_calibration",
+      "accepted": true,
+      "delta": 0.0655,
+      "objective": 0.90759,
+      "reason": "accepted: delta +0.0655, p=0.04100 < alpha=0.05000"
+    }
+  ],
+  "audits": {
+    "identity_probe": {
+      "columns": [
+        "name"
+      ],
+      "auc_from_identity_only": 0.7569,
+      "meaning": "A high value means the label is partly encoded in the identifiers; the headline score is inflated."
+    },
+    "permutation_probe": {
+      "observed": 0.9076,
+      "permuted_mean": 0.4555,
+      "permuted_max": 0.5097,
+      "chance_level": 0.4555,
+      "verdict": "pipeline respects the null"
+    },
+    "split_sensitivity": {
+      "scaffold_split": 0.9184,
+      "random_split": 0.902,
+      "gap_random_minus_scaffold": -0.0164,
+      "meaning": "A large positive gap means the random-split number depends on near-duplicate scaffolds. Report the scaffold number for a new chemical series."
+    }
+  },
+  "vetoes": [
+    "identity probe AUC 0.76: identifiers partially encode the label. Headline performance must not be reported as mechanism."
+  ],
+  "archive": {
+    "nodes": 31,
+    "accepted": 2,
+    "rejected": 29,
+    "errors": 0,
+    "cells_occupied": 14,
+    "best_objective": 0.90759,
+    "best_node": "n00030",
+    "seed_objective": 0.84209,
+    "improvement": 0.0655,
+    "total_wall_s": 1.4,
+    "total_llm_calls": 0
+  },
+  "permutation_probe": {
+    "n_evaluated": 31,
+    "n_accepted": 2,
+    "acceptance_rate": 0.0645,
+    "mean_candidate_delta": -0.00815,
+    "median_candidate_delta": -0.00226,
+    "frac_positive": 0.2667,
+    "note": "under a true null, frac_positive should be ~0.5"
+  }
+}

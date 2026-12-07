@@ -1,0 +1,229 @@
+{
+  "summary": {
+    "nodes": 31,
+    "accepted": 2,
+    "rejected": 29,
+    "errors": 0,
+    "cells_occupied": 14,
+    "best_objective": 0.90759,
+    "best_node": "n00030",
+    "seed_objective": 0.84209,
+    "improvement": 0.0655,
+    "total_wall_s": 1.4,
+    "total_llm_calls": 0
+  },
+  "top": [
+    {
+      "node": "n00030",
+      "gen": 30,
+      "objective": 0.90759,
+      "genome": "morgan2/2048+descriptors->random_forest|platt[morgan+descriptors\u2192random_forest]",
+      "cell": "families=2|has_calibration=1|is_ensemble=0|model_cost=3|n_blocks=2|width_bucket=4",
+      "descendants": 0,
+      "mutation": "add_calibration"
+    },
+    {
+      "node": "n00000",
+      "gen": 0,
+      "objective": 0.84209,
+      "genome": "seed[morgan+descriptors\u2192logreg]",
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=2|width_bucket=4",
+      "descendants": 30,
+      "mutation": "seed"
+    }
+  ],
+  "best_genome": {
+    "name": "morgan2/2048+descriptors->random_forest|platt",
+    "features": [
+      {
+        "block": "morgan",
+        "params": {
+          "radius": 2,
+          "n_bits": 2048
+        },
+        "weight": 1.0
+      },
+      {
+        "block": "descriptors",
+        "params": {},
+        "weight": 1.0
+      }
+    ],
+    "model": "random_forest",
+    "model_params": {
+      "n_estimators": 400,
+      "max_depth": 12,
+      "min_samples_leaf": 2
+    },
+    "imputer": "median",
+    "scaler": "none",
+    "selector": "variance",
+    "selector_params": {},
+    "calibrator": "platt",
+    "class_weight": "balanced",
+    "threshold": 0.5,
+    "threshold_policy": "fixed",
+    "seed": 0,
+    "reasoning": {
+      "describe_data": true,
+      "leakage_check": true,
+      "report_calibration": true,
+      "domain_prior": "auto"
+    },
+    "notes": "domain prior: substructure + physicochemical, linear baseline",
+    "version": 3
+  },
+  "best_lineage": [
+    {
+      "node": "n00000",
+      "gen": 0,
+      "objective": 0.84209,
+      "status": "accepted",
+      "mutation": "seed",
+      "diff": ""
+    },
+    {
+      "node": "n00001",
+      "gen": 1,
+      "objective": 0.90759,
+      "status": "rejected",
+      "mutation": "swap_model",
+      "diff": "~model: logreg -> random_forest\n~scaler: standard -> none\n~model_params: {} -> {\"max_depth\": 12, \"min_samples_leaf\": 2, \"n_estimators\": 400}"
+    },
+    {
+      "node": "n00030",
+      "gen": 30,
+      "objective": 0.90759,
+      "status": "accepted",
+      "mutation": "add_calibration",
+      "diff": "~calibrator: none -> platt"
+    }
+  ],
+  "cells": [
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=3|n_blocks=2|width_bucket=4",
+      "node": "n00001",
+      "objective": 0.90759,
+      "genome": "morgan2/2048+descriptors->random_forest[morgan+descriptors\u2192random_forest]"
+    },
+    {
+      "cell": "families=2|has_calibration=1|is_ensemble=0|model_cost=3|n_blocks=2|width_bucket=4",
+      "node": "n00030",
+      "objective": 0.90759,
+      "genome": "morgan2/2048+descriptors->random_forest|platt[morgan+descriptors\u2192random_forest]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=3|n_blocks=3|width_bucket=8",
+      "node": "n00023",
+      "objective": 0.90699,
+      "genome": "morgan2/2048+morgan3/4096->random_forest+descriptors[morgan+morgan+descriptors\u2192random_forest]"
+    },
+    {
+      "cell": "families=1|has_calibration=0|is_ensemble=1|model_cost=6|n_blocks=1|width_bucket=4",
+      "node": "n00019",
+      "objective": 0.88604,
+      "genome": "morgan2/2048+descriptors->random_forest-descriptors&extra_trees[morgan\u2192ensemble_mean]"
+    },
+    {
+      "cell": "families=1|has_calibration=0|is_ensemble=0|model_cost=3|n_blocks=2|width_bucket=8",
+      "node": "n00015",
+      "objective": 0.88404,
+      "genome": "morgan2/2048->random_forest+morgan[morgan+morgan\u2192random_forest]"
+    },
+    {
+      "cell": "families=1|has_calibration=0|is_ensemble=0|model_cost=3|n_blocks=1|width_bucket=4",
+      "node": "n00024",
+      "objective": 0.88311,
+      "genome": "morgan2/2048+descriptors->random_forest-descriptors_24[morgan\u2192random_forest]"
+    },
+    {
+      "cell": "families=1|has_calibration=1|is_ensemble=0|model_cost=3|n_blocks=1|width_bucket=4",
+      "node": "n00025",
+      "objective": 0.88311,
+      "genome": "morgan2/2048+descriptors->random_forest-descriptors_24|temperature[morgan\u2192random_forest]"
+    },
+    {
+      "cell": "families=1|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=1|width_bucket=4",
+      "node": "n00011",
+      "objective": 0.87598,
+      "genome": "morgan2/2048->naive_bayes[morgan\u2192naive_bayes]"
+    },
+    {
+      "cell": "families=1|has_calibration=0|is_ensemble=0|model_cost=5|n_blocks=1|width_bucket=8",
+      "node": "n00017",
+      "objective": 0.86978,
+      "genome": "morgan2/2048->hist_gradient_boosting~morgan[morgan\u2192hist_gradient_boosting]"
+    },
+    {
+      "cell": "families=1|has_calibration=0|is_ensemble=0|model_cost=2|n_blocks=1|width_bucket=4",
+      "node": "n00028",
+      "objective": 0.85632,
+      "genome": "morgan2/2048+descriptors->knn_tanimoto-descriptors[morgan\u2192knn_tanimoto]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=2|n_blocks=2|width_bucket=4",
+      "node": "n00013",
+      "objective": 0.84461,
+      "genome": "morgan2/2048+descriptors->knn_tanimoto[morgan+descriptors\u2192knn_tanimoto]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=2|width_bucket=4",
+      "node": "n00000",
+      "objective": 0.84209,
+      "genome": "seed[morgan+descriptors\u2192logreg]"
+    },
+    {
+      "cell": "families=1|has_calibration=0|is_ensemble=0|model_cost=5|n_blocks=1|width_bucket=4",
+      "node": "n00016",
+      "objective": 0.83862,
+      "genome": "morgan2/2048->hist_gradient_boosting[morgan\u2192hist_gradient_boosting]"
+    },
+    {
+      "cell": "families=1|has_calibration=0|is_ensemble=0|model_cost=4|n_blocks=1|width_bucket=4",
+      "node": "n00018",
+      "objective": 0.8331,
+      "genome": "morgan2/2048->mlp[morgan\u2192mlp]"
+    }
+  ],
+  "config": {
+    "suite": "task:BBBP",
+    "generations": 30,
+    "seed": 1,
+    "gate": {
+      "alpha_target": 0.05,
+      "regression_tol": 0.02,
+      "min_improvement": 0.005,
+      "bootstrap_n": 2000,
+      "use_paired_bootstrap": true,
+      "require_contracts": true,
+      "correction": "none"
+    },
+    "budget": {
+      "wall_s": 120.0,
+      "memory_mb": 4096,
+      "cpu_s": null,
+      "network": false,
+      "scratch": true
+    },
+    "llm": "none"
+  },
+  "steering_objective": 0.90759,
+  "hidden_objective": 0.90759,
+  "hidden_per_task": {
+    "BBBP": 0.90759
+  },
+  "accepted_gains": [
+    0.0655
+  ],
+  "accepted_count": 2,
+  "permutation_probe": {
+    "n_evaluated": 31,
+    "n_accepted": 2,
+    "acceptance_rate": 0.0645,
+    "mean_candidate_delta": -0.00815,
+    "median_candidate_delta": -0.00226,
+    "frac_positive": 0.2667,
+    "note": "under a true null, frac_positive should be ~0.5"
+  },
+  "elapsed_s": 76.4
+}

@@ -1,0 +1,49 @@
+==============================================================================
+RSI-Bio run  suite=task:BBBP  generations=20
+  tasks=['BBBP']
+  steering=['BBBP']  protected=['BBBP']
+  llm=none  archive=runs/demo_bbbp
+==============================================================================
+
+[gen 0] seed seed[morgan+descriptors→logreg] objective=0.84209
+          BBBP                   0.84209
+  screening 10 single-axis variants (no gate; ranking only):
+    screen:model=hist_gradient_boosting 0.90537
+    screen:model=random_forest   0.89101
+    screen:model=gradient_boosting 0.88479
+  incumbent -> screen:model=hist_gradient_boosting (0.90537)
+[gen   1] reject  set_hyperparam   morgan2/2048+descriptors->knn_tanimoto*[morgan+descriptors→knn_tanimoto] obj=0.85133 (+0.00000)  regression on protected task BBBP (-0.0540)
+[gen   2] reject  drop_block       morgan2/2048+descriptors->hist_gradient_boosting-descriptors[morgan→hist_gradient_boosting] obj=0.83862 (+0.00000)  regression on protected task BBBP (-0.0668)
+[gen   3] reject  add_member       screen_mlp&extra_trees[morgan+descriptors→ensemble_rank] obj=0.87592 (+0.00000)  regression on protected task BBBP (-0.0294)
+[gen   4] reject  add_block        morgan2/2048+descriptors+charges->logreg+scaffold[morgan+descriptors+charges+scaffold→logreg] obj=0.84196 (+0.00000)  regression on protected task BBBP (-0.0634)
+[gen   5] reject  threshold_policy screen_atom_pair@cost[morgan+descriptors+atom_pair→logreg] obj=0.87106 (+0.00000)  regression on protected task BBBP (-0.0343)
+[gen   6] reject  add_member       screen_charges&hist_gradient_boosting[morgan+descriptors+charges→ensemble_rank] obj=0.89652 (-0.00885)  improvement -0.0089 below min_improvement 0.005
+[gen   7] reject  add_block        morgan2/2048+descriptors+charges->logreg+morgan[morgan+descriptors+charges+morgan→logreg] obj=0.85577 (+0.00000)  regression on protected task BBBP (-0.0496)
+[gen   8] reject  change_selector  morgan2/2048+descriptors+charges->logreg+scaffold~model[morgan+descriptors+charges+scaffold→logreg] obj=0.84063 (+0.00000)  regression on protected task BBBP (-0.0647)
+[gen   9] reject  add_block        morgan2/2048+descriptors->knn_tanimoto+atom_pair[morgan+descriptors+atom_pair→knn_tanimoto] obj=0.87249 (+0.00000)  regression on protected task BBBP (-0.0329)
+[gen  10] reject  threshold_policy screen_mlp@cost[morgan+descriptors→mlp]    obj=0.86469 (+0.00000)  regression on protected task BBBP (-0.0407)
+[gen  11] reject  drop_block       morgan2/4096+descriptors->logreg-morgan[descriptors→logreg] obj=0.86269 (+0.00000)  regression on protected task BBBP (-0.0427)
+[gen  12] reject  add_block        morgan2/2048+descriptors->random_forest+charges[morgan+descriptors+charges→random_forest] obj=0.90120 (-0.00417)  improvement -0.0042 below min_improvement 0.005
+[gen  13] reject  swap_model       morgan2/2048+descriptors->ridge[morgan+descriptors→ridge] obj=0.84923 (+0.00000)  regression on protected task BBBP (-0.0561)
+[gen  14] reject  drop_block       morgan2/2048+descriptors->knn_tanimoto-morgan[descriptors→knn_tanimoto] obj=0.83303 (+0.00000)  regression on protected task BBBP (-0.0723)
+[gen  15] reject  add_member       morgan2/2048+descriptors->hist_gradient_boosting-descriptors&extra_trees[morgan→ensemble_mean] obj=0.86545 (+0.00000)  regression on protected task BBBP (-0.0399)
+[gen  16] reject  add_member       morgan2/2048+descriptors->knn_tanimoto-morgan&logreg[descriptors→ensemble_mean] obj=0.86047 (+0.00000)  regression on protected task BBBP (-0.0449)
+[gen  17] reject  swap_model       morgan2/2048+descriptors+charges->hist_gradient_boosting[morgan+descriptors+charges→hist_gradient_boosting] obj=0.90572 (+0.00035)  improvement +0.0003 below min_improvement 0.005
+[gen  18] reject  swap_model       descriptors->random_forest[descriptors→random_forest] obj=0.88601 (-0.01936)  improvement -0.0194 below min_improvement 0.005
+[gen  19] reject  swap_model       morgan2/2048+descriptors+atom_pair->extra_trees[morgan+descriptors+atom_pair→extra_trees] obj=0.89672 (-0.00865)  improvement -0.0086 below min_improvement 0.005
+[gen  20] reject  retune_block     morgan2/2048+descriptors+charges->logreg~morgan[morgan+descriptors+charges→logreg] obj=0.84777 (+0.00000)  regression on protected task BBBP (-0.0576)
+
+==============================================================================
+SUMMARY
+  nodes                  31
+  accepted               1
+  rejected               30
+  errors                 0
+  cells_occupied         22
+  best_objective         0.90537
+  best_node              n00003
+  seed_objective         0.84209
+  improvement            0.06328
+  total_wall_s           25.7
+  total_llm_calls        0
+==============================================================================

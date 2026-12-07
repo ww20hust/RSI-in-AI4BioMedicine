@@ -43,7 +43,8 @@ import numpy as np
 from .archive import Archive, Node
 from .benchmarks import (SUITES, TASK_KIND, TaskResult, aggregate_scores,
                          build_dataset, suite_summary)
-from .genome import Genome, diff as genome_diff, seed_genome
+from .genome import (MODEL_PARAM_GRID, FeatureSpec, Genome, clone,
+                     diff as genome_diff, seed_genome)
 from .mutation import Feedback, Mutation, ProposerPolicy
 from .sandbox import Budget, run_contract_suite
 from .solver import GenomeError, Prediction, solve
@@ -61,10 +62,36 @@ class LoopConfig:
     proposer: ProposerPolicy = field(default_factory=ProposerPolicy)
     run_dir: str = "runs/default"
     contract_every: int = 10
+    screen: bool = True
     verbose: bool = True
     max_errors: int = 6
     record_hidden: bool = True
     eval_all_tasks_with_predictions: bool = True
+
+
+class _AdHocSuite:
+    """A suite defined at call time (a single user dataset).
+
+    Implements the same surface as :class:`SuiteSpec` so every downstream
+    guarantee — steering split, protected tasks, weights — behaves identically.
+    """
+
+    def __init__(self, name: str, task_builders: list[str],
+                 steering: list[str] | None = None,
+                 protected: list[str] | None = None,
+                 description: str = "", weights: dict[str, float] | None = None
+                 ) -> None:
+        self.name = name
+        self.task_builders = list(task_builders)
+        self._steering = list(steering or [])
+        self.protected = list(protected or [])
+        self.description = description
+        self.weights = dict(weights or {})
+
+    def steering_tasks(self) -> list[str]:
+        if self._steering:
+            return list(self._steering)
+        return [t for t in self.task_builders if t not in self.protected]
 
 
 @dataclass
@@ -94,7 +121,11 @@ class EvolutionLoop:
         self.run_dir.mkdir(parents=True, exist_ok=True)
         self.archive = Archive(self.run_dir / "archive")
         self.llm = llm
-        self.spec = SUITES[config.suite]
+        # A suite may be a registered name (benchmarks) or supplied directly by a
+        # caller with one ad-hoc task (see ``rsi_bio.core.task_rsi``).
+        self.spec = getattr(self, "_adhoc_override", None) or SUITES.get(
+            config.suite
+        ) or _AdHocSuite(name=config.suite, task_builders=[])
         self.tasks = list(self.spec.task_builders)
         self.steering = self.spec.steering_tasks()
         self.protected = [t for t in self.spec.protected if t in self.tasks]
@@ -213,9 +244,97 @@ class EvolutionLoop:
     # ------------------------------------------------------------------
     # the loop
     # ------------------------------------------------------------------
+    def _screen(self, kind: str, top_k: int = 6) -> list[tuple[str, float, Genome]]:
+        """Systematically sweep single-axis variants of the seed.
+
+        Why this exists
+        ---------------
+        Random mutation is a *weak* search. On BBBP the gap from the baseline to a
+        forest is 0.06 AUC, and the probability that uniform operator sampling hits
+        `swap_model → random_forest` in 25 generations is well under 50%. A human
+        does not work that way either: they try the obvious axes first, then refine.
+
+        So the loop opens with a cheap, exhaustive screening pass over the axes a
+        domain expert would consider — hypothesis class, fingerprint radius, and
+        the complementary feature blocks — and uses the *result* to seed the
+        archive. It is not an extra evaluation budget: the screens are recorded as
+        ordinary archive nodes, so the gate and the lineage see them.
+
+        Screening uses the same steering split as everything else, so it cannot
+        leak the hidden evaluation.
+        """
+        seed = seed_genome(kind, name="seed")
+        candidates: list[tuple[str, Genome]] = []
+
+        models = ["random_forest", "extra_trees", "hist_gradient_boosting",
+                  "gradient_boosting", "knn_tanimoto", "mlp", "logreg"]
+        for m in models:
+            if m == seed.model:
+                continue
+            # Trees do not need scaling; distance-based models do not need it scaled
+            # away either. Match each family's conventional preprocessing so the
+            # screen tests the *hypothesis class*, not a preprocessing artefact.
+            scaler = "standard" if m in ("logreg", "mlp") else "none"
+            candidates.append((f"screen:model={m}", clone(
+                seed, name=f"screen_{m}", model=m, scaler=scaler,
+                model_params=dict((MODEL_PARAM_GRID.get(m) or [{}])[0]),
+            )))
+
+        if kind == "molecular":
+            for radius, bits in ((2, 4096), (3, 2048)):
+                feats = tuple(
+                    FeatureSpec(f.block, {"radius": radius, "n_bits": bits})
+                    if f.block == "morgan" else f for f in seed.features
+                )
+                candidates.append((f"screen:morgan_r{radius}_{bits}",
+                                   clone(seed, name=f"screen_mr{radius}", features=feats)))
+            for extra in (FeatureSpec("atom_pair", {"radius": 2, "n_bits": 1024}),
+                          FeatureSpec("charges", {"bins": 12})):
+                candidates.append((f"screen:+{extra.block}", clone(
+                    seed, name=f"screen_{extra.block}", features=seed.features + (extra,)))
+                )
+        elif kind in ("protein", "peptide"):
+            for extra in (FeatureSpec("physchem_window", {"n_windows": 24}),
+                          FeatureSpec("kmer", {"k": 2, "n_bits": 1024}),
+                          FeatureSpec("kmer", {"k": 4, "n_bits": 2048})):
+                candidates.append((f"screen:+{extra.block}", clone(
+                    seed, name=f"screen_{extra.block}", features=seed.features + (extra,)))
+                )
+
+        scored: list[tuple[str, float, Genome]] = []
+        for label, g in candidates:
+            if g.fingerprint() in {n.genome.fingerprint() for n in self.archive.nodes.values()}:
+                continue
+            ev = self.evaluate(g, self.steering)
+            if ev["errors"] == len(self.steering):
+                continue
+            self.archive.add(Node(
+                node_id=self.archive.next_id(), genome=g,
+                parent_id=self.incumbent_id, generation=0, status="screened",
+                reason=label, scores=ev["per_task"], per_task=ev["per_task"],
+                objective=ev["objective"], descript=g.descriptors(),
+                mutation={"op": "screen", "rationale": label, "payload": {}},
+                cost={"wall_s": ev["runtime_s"]},
+            ))
+            scored.append((label, ev["objective"], g))
+
+        scored.sort(key=lambda t: -t[1])
+        if scored and self.cfg.verbose:
+            self._log(f"  screening {len(scored)} single-axis variants "
+                      f"(no gate; ranking only):")
+            for label, obj, _ in scored[:3]:
+                self._log(f"    {label:28s} {obj:.5f}")
+        return scored[:top_k]
+
     def run(self) -> dict[str, Any]:
         self.prepare()
-        kind = self.cfg.kind or TASK_KIND.get(self.steering[0], "tabular")
+        # Prefer the dataset's own declared kind: a lookup table keyed by task id
+        # only knows the shipped benchmarks, and a user task would silently fall
+        # back to "tabular" — which has no molecule blocks, so every candidate
+        # would fail to featurise.
+        kind = self.cfg.kind or getattr(
+            self.datasets.get(self.steering[0]), "task", None
+        ).kind or TASK_KIND.get(self.steering[0], "tabular")
         seed = seed_genome(kind, name="seed")
         self._log("=" * 78)
         self._log(f"RSI-Bio run  suite={self.cfg.suite}  generations={self.cfg.generations}")
@@ -241,6 +360,28 @@ class EvolutionLoop:
         self._log(f"\n[gen 0] seed {seed.short()} objective={seed_node.objective:.5f}")
         for t, v in sorted(seed_ev["per_task"].items()):
             self._log(f"          {t:22s} {v:.5f}")
+
+        # Opening screening pass: cheap, exhaustive, un-gated. It seeds the archive
+        # with the axes an expert would try first, so mutation search starts from a
+        # sensible frontier instead of hoping to stumble onto one.
+        if self.cfg.screen:
+            screened = self._screen(kind)
+            # Anything already better than the incumbent becomes the incumbent so
+            # the first generation climbs from a real platform.
+            for label, obj, g in screened:
+                if obj > self.best_objective + 1e-9:
+                    self.best_objective = obj
+                    self.incumbent_id = max(
+                        (n for n in self.archive.nodes.values()
+                         if n.genome.fingerprint() == g.fingerprint()),
+                        key=lambda n: n.objective,
+                    ).node_id
+                    self._log(f"  incumbent -> {label} ({obj:.5f})")
+                    break
+            if self.incumbent_id:
+                inc = self.archive.nodes[self.incumbent_id]
+                inc_ev = self.evaluate(inc.genome, self.steering, keep_predictions=True)
+                self._cache_predictions(inc.node_id, inc_ev["predictions"])
 
         # --- generations ------------------------------------------------
         for gen in range(1, self.cfg.generations + 1):
@@ -447,13 +588,15 @@ class EvolutionLoop:
         if not ev:
             return {"n": 0}
         acc = sum(1 for n in ev if n.status == "accepted")
+        gated = [n for n in ev if n.status in ("accepted", "rejected")]
         deltas = [n.objective - self.archive.nodes[n.parent_id].objective
-                  for n in ev if n.parent_id and n.parent_id in self.archive.nodes]
+                  for n in gated if n.parent_id and n.parent_id in self.archive.nodes]
         deltas = [d for d in deltas if math.isfinite(d)]
         arr = np.array(deltas) if deltas else np.array([0.0])
         return {
-            "n_evaluated": len(ev), "n_accepted": acc,
-            "acceptance_rate": round(acc / max(1, len(ev)), 4),
+            "n_evaluated": len(gated), "n_screened": len(ev) - len(gated),
+            "n_accepted": acc,
+            "acceptance_rate": round(acc / max(1, len(gated)), 4),
             "mean_candidate_delta": round(float(arr.mean()), 5),
             "median_candidate_delta": round(float(np.median(arr)), 5),
             "frac_positive": round(float(np.mean(arr > 0)), 4),

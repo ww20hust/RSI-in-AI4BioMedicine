@@ -264,6 +264,53 @@ def cmd_science(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_task(args: argparse.Namespace) -> int:
+    """Give it data + a task; it runs RSI and writes a receipt."""
+    from .core.task_rsi import run_task_rsi
+
+    r = run_task_rsi(
+        args.data, target=args.target, generations=args.generations,
+        run_dir=args.run_dir, seed=args.seed,
+        test_frac=args.test_frac, val_frac=args.val_frac,
+        alpha=args.alpha, min_improvement=args.min_improvement,
+        regression_tol=args.regression_tol, wall_s=args.wall_s,
+        memory_mb=args.memory_mb, audit=not args.no_audit,
+        question=args.question, kind=args.kind, task_type=args.task_type,
+        metric=args.metric, split=args.split, smiles_col=args.smiles_col,
+        id_col=args.id_col, group_col=args.group_col, verbose=not args.quiet,
+    )
+    if args.json:
+        print(json.dumps(r.summary(), indent=2, default=str))
+    return 0
+
+
+def cmd_plan(args: argparse.Namespace) -> int:
+    """Assess a dataset without spending any compute on the loop."""
+    from .harness.protocol import rsi_plan
+    print(json.dumps(rsi_plan(args.data, target=args.target,
+                              question=args.question or ""), indent=2, default=str))
+    return 0
+
+
+def cmd_mcp(args: argparse.Namespace) -> int:
+    """Serve the tool over the Model Context Protocol (stdio)."""
+    from .harness.mcp_server import serve
+    return serve()
+
+
+def cmd_skill(args: argparse.Namespace) -> int:
+    """Emit ready-to-install instructions for a specific harness."""
+    from .harness.skills import render
+    print(render(args.harness))
+    return 0
+
+
+def cmd_capabilities(args: argparse.Namespace) -> int:
+    from .harness.protocol import rsi_capabilities
+    print(json.dumps(rsi_capabilities(), indent=2))
+    return 0
+
+
 def cmd_report(args: argparse.Namespace) -> int:
     p = Path(args.run_dir) / "report.json"
     if not p.exists():
@@ -357,6 +404,49 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--hypothesis", action="store_true")
     p.add_argument("--question", default="")
     p.set_defaults(func=cmd_science)
+
+    p = sub.add_parser("task", help="run RSI on your dataset (the main entry point)")
+    p.add_argument("data", help="path to a CSV with a target column")
+    p.add_argument("--target", help="label column (inferred if omitted)")
+    p.add_argument("--generations", type=int, default=40)
+    p.add_argument("--run-dir", default=None)
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--test-frac", type=float, default=0.2)
+    p.add_argument("--val-frac", type=float, default=0.15)
+    p.add_argument("--alpha", type=float, default=0.05)
+    p.add_argument("--min-improvement", type=float, default=0.005)
+    p.add_argument("--regression-tol", type=float, default=0.02)
+    p.add_argument("--wall-s", type=float, default=90.0)
+    p.add_argument("--memory-mb", type=int, default=4096)
+    p.add_argument("--no-audit", action="store_true")
+    p.add_argument("--question", default="")
+    p.add_argument("--kind", choices=["tabular", "molecular", "protein", "peptide"])
+    p.add_argument("--task-type", choices=["classification", "regression"])
+    p.add_argument("--metric")
+    p.add_argument("--split", choices=["random", "scaffold", "cluster", "time"])
+    p.add_argument("--smiles-col")
+    p.add_argument("--id-col")
+    p.add_argument("--group-col")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--quiet", action="store_true")
+    p.set_defaults(func=cmd_task)
+
+    p = sub.add_parser("plan", help="assess a dataset before running (fast)")
+    p.add_argument("data")
+    p.add_argument("--target")
+    p.add_argument("--question", default="")
+    p.set_defaults(func=cmd_plan)
+
+    p = sub.add_parser("capabilities", help="what this tool can do")
+    p.set_defaults(func=cmd_capabilities)
+
+    p = sub.add_parser("mcp", help="serve over Model Context Protocol (stdio)")
+    p.set_defaults(func=cmd_mcp)
+
+    p = sub.add_parser("skill", help="print harness installation instructions")
+    p.add_argument("harness", choices=["claude-code", "codex", "cursor", "agents-md",
+                                       "aider", "gemini", "cline", "openhands"])
+    p.set_defaults(func=cmd_skill)
 
     p = sub.add_parser("report", help="summarise a run directory")
     p.add_argument("--run-dir", required=True)

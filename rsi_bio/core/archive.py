@@ -137,12 +137,22 @@ class Archive:
     def accepted(self) -> list[Node]:
         return [self.nodes[i] for i in self.order if self.nodes[i].status == "accepted"]
 
-    def evaluated(self) -> list[Node]:
+    def platforms(self) -> list[Node]:
+        """Accepted *or* screened nodes — the set a genome can be reported from."""
         return [self.nodes[i] for i in self.order
-                if self.nodes[i].status in ("accepted", "rejected")]
+                if self.nodes[i].status in ("accepted", "screened")]
+
+    def evaluated(self) -> list[Node]:
+        # ``screened`` nodes come from the opening exhaustive sweep: they were
+        # executed and scored exactly like a mutation, they simply were not put
+        # through the gate (there is no parent to compare against for a sweep).
+        # They must count for the frontier and for parent sampling, or the loop
+        # would ignore the best platform it has found.
+        return [self.nodes[i] for i in self.order
+                if self.nodes[i].status in ("accepted", "rejected", "screened")]
 
     def best(self) -> Node | None:
-        acc = [n for n in self.accepted() if math.isfinite(n.objective)]
+        acc = [n for n in self.platforms() if math.isfinite(n.objective)]
         return max(acc, key=lambda n: n.objective) if acc else None
 
     def elites(self) -> dict[str, Node]:

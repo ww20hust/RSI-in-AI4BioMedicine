@@ -178,6 +178,12 @@ def _select(Xtr, ytr, Xva, Xte, method: str, params: dict[str, Any]):
         thr = float(params.get("threshold", 1e-8))
         v = Xtr.var(0)
         keep = np.where(v > thr)[0]
+        if keep.size == 0:
+            # Every column is constant after preprocessing (common with mostly-
+            # binary fingerprint matrices).  Keeping nothing is never correct:
+            # fall back to the highest-variance columns rather than handing an
+            # empty matrix to the estimator.
+            keep = np.argsort(-v)[: min(64, Xtr.shape[1])]
     elif method == "univariate":
         from sklearn.feature_selection import SelectKBest, f_classif, f_regression
 
@@ -512,6 +518,11 @@ def solve(g: Genome, ds: Dataset, *, time_limit_s: float | None = None) -> Predi
     Xtr, Xva, Xte = _scale(Xtr, Xva, Xte, g.scaler)
     Xtr, Xva, Xte = _select(Xtr, ytr, Xva, Xte, g.selector, dict(g.selector_params))
 
+    if Xtr.shape[1] == 0:
+        raise GenomeError(
+            "feature selection removed every column; the genome defines no usable "
+            "signal (raise the selector threshold or drop the selector)"
+        )
     predict, _, _ = _fit(g.model, dict(g.model_params), Xtr, ytr,
                          class_weight=g.class_weight, seed=g.seed)
     ptr, pva, pte = predict(Xtr), predict(Xva), predict(Xte)

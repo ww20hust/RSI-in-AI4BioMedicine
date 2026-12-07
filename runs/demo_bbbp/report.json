@@ -1,0 +1,256 @@
+{
+  "summary": {
+    "nodes": 31,
+    "accepted": 1,
+    "rejected": 30,
+    "errors": 0,
+    "cells_occupied": 22,
+    "best_objective": 0.90537,
+    "best_node": "n00003",
+    "seed_objective": 0.84209,
+    "improvement": 0.06328,
+    "total_wall_s": 25.7,
+    "total_llm_calls": 0
+  },
+  "top": [
+    {
+      "node": "n00000",
+      "gen": 0,
+      "objective": 0.84209,
+      "genome": "seed[morgan+descriptors\u2192logreg]",
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=2|width_bucket=4",
+      "descendants": 30,
+      "mutation": "seed"
+    }
+  ],
+  "best_genome": {
+    "name": "screen_hist_gradient_boosting",
+    "features": [
+      {
+        "block": "morgan",
+        "params": {
+          "radius": 2,
+          "n_bits": 2048
+        },
+        "weight": 1.0
+      },
+      {
+        "block": "descriptors",
+        "params": {},
+        "weight": 1.0
+      }
+    ],
+    "model": "hist_gradient_boosting",
+    "model_params": {
+      "max_iter": 200,
+      "learning_rate": 0.06
+    },
+    "imputer": "median",
+    "scaler": "none",
+    "selector": "variance",
+    "selector_params": {},
+    "calibrator": "none",
+    "class_weight": "balanced",
+    "threshold": 0.5,
+    "threshold_policy": "fixed",
+    "seed": 0,
+    "reasoning": {
+      "describe_data": true,
+      "leakage_check": true,
+      "report_calibration": true,
+      "domain_prior": "auto"
+    },
+    "notes": "domain prior: substructure + physicochemical, linear baseline",
+    "version": 3
+  },
+  "best_lineage": [
+    {
+      "node": "n00000",
+      "gen": 0,
+      "objective": 0.84209,
+      "status": "accepted",
+      "mutation": "seed",
+      "diff": ""
+    },
+    {
+      "node": "n00003",
+      "gen": 0,
+      "objective": 0.90537,
+      "status": "screened",
+      "mutation": "screen",
+      "diff": "~model: logreg -> hist_gradient_boosting\n~scaler: standard -> none\n~model_params: {} -> {\"learning_rate\": 0.06, \"max_iter\": 200}"
+    }
+  ],
+  "cells": [
+    {
+      "cell": "families=3|has_calibration=0|is_ensemble=0|model_cost=5|n_blocks=3|width_bucket=4",
+      "node": "n00027",
+      "objective": 0.90572,
+      "genome": "morgan2/2048+descriptors+charges->hist_gradient_boosting[morgan+descriptors+charges\u2192hist_gradient_boosting]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=5|n_blocks=2|width_bucket=4",
+      "node": "n00003",
+      "objective": 0.90537,
+      "genome": "screen_hist_gradient_boosting[morgan+descriptors\u2192hist_gradient_boosting]"
+    },
+    {
+      "cell": "families=3|has_calibration=0|is_ensemble=0|model_cost=3|n_blocks=3|width_bucket=4",
+      "node": "n00022",
+      "objective": 0.9012,
+      "genome": "morgan2/2048+descriptors->random_forest+charges[morgan+descriptors+charges\u2192random_forest]"
+    },
+    {
+      "cell": "families=3|has_calibration=0|is_ensemble=0|model_cost=3|n_blocks=3|width_bucket=6",
+      "node": "n00029",
+      "objective": 0.89672,
+      "genome": "morgan2/2048+descriptors+atom_pair->extra_trees[morgan+descriptors+atom_pair\u2192extra_trees]"
+    },
+    {
+      "cell": "families=3|has_calibration=0|is_ensemble=1|model_cost=6|n_blocks=3|width_bucket=4",
+      "node": "n00016",
+      "objective": 0.89652,
+      "genome": "screen_charges&hist_gradient_boosting[morgan+descriptors+charges\u2192ensemble_rank]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=3|n_blocks=2|width_bucket=4",
+      "node": "n00001",
+      "objective": 0.89101,
+      "genome": "screen_random_forest[morgan+descriptors\u2192random_forest]"
+    },
+    {
+      "cell": "families=1|has_calibration=0|is_ensemble=0|model_cost=3|n_blocks=1|width_bucket=0",
+      "node": "n00028",
+      "objective": 0.88601,
+      "genome": "descriptors->random_forest[descriptors\u2192random_forest]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=1|model_cost=6|n_blocks=2|width_bucket=4",
+      "node": "n00013",
+      "objective": 0.87592,
+      "genome": "screen_mlp&extra_trees[morgan+descriptors\u2192ensemble_rank]"
+    },
+    {
+      "cell": "families=3|has_calibration=0|is_ensemble=0|model_cost=2|n_blocks=3|width_bucket=6",
+      "node": "n00019",
+      "objective": 0.87249,
+      "genome": "morgan2/2048+descriptors->knn_tanimoto+atom_pair[morgan+descriptors+atom_pair\u2192knn_tanimoto]"
+    },
+    {
+      "cell": "families=3|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=3|width_bucket=6",
+      "node": "n00009",
+      "objective": 0.87106,
+      "genome": "screen_atom_pair[morgan+descriptors+atom_pair\u2192logreg]"
+    },
+    {
+      "cell": "families=1|has_calibration=0|is_ensemble=1|model_cost=6|n_blocks=1|width_bucket=4",
+      "node": "n00025",
+      "objective": 0.86545,
+      "genome": "morgan2/2048+descriptors->hist_gradient_boosting-descriptors&extra_trees[morgan\u2192ensemble_mean]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=4|n_blocks=2|width_bucket=4",
+      "node": "n00006",
+      "objective": 0.86469,
+      "genome": "screen_mlp[morgan+descriptors\u2192mlp]"
+    },
+    {
+      "cell": "families=1|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=1|width_bucket=0",
+      "node": "n00021",
+      "objective": 0.86269,
+      "genome": "morgan2/4096+descriptors->logreg-morgan[descriptors\u2192logreg]"
+    },
+    {
+      "cell": "families=1|has_calibration=0|is_ensemble=1|model_cost=6|n_blocks=1|width_bucket=0",
+      "node": "n00026",
+      "objective": 0.86047,
+      "genome": "morgan2/2048+descriptors->knn_tanimoto-morgan&logreg[descriptors\u2192ensemble_mean]"
+    },
+    {
+      "cell": "families=3|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=4|width_bucket=8",
+      "node": "n00017",
+      "objective": 0.85577,
+      "genome": "morgan2/2048+descriptors+charges->logreg+morgan[morgan+descriptors+charges+morgan\u2192logreg]"
+    },
+    {
+      "cell": "families=3|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=3|width_bucket=4",
+      "node": "n00010",
+      "objective": 0.85247,
+      "genome": "screen_charges[morgan+descriptors+charges\u2192logreg]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=2|n_blocks=2|width_bucket=4",
+      "node": "n00011",
+      "objective": 0.85133,
+      "genome": "morgan2/2048+descriptors->knn_tanimoto*[morgan+descriptors\u2192knn_tanimoto]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=2|width_bucket=4",
+      "node": "n00023",
+      "objective": 0.84923,
+      "genome": "morgan2/2048+descriptors->ridge[morgan+descriptors\u2192ridge]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=2|width_bucket=8",
+      "node": "n00007",
+      "objective": 0.84381,
+      "genome": "screen_mr2[morgan+descriptors\u2192logreg]"
+    },
+    {
+      "cell": "families=4|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=4|width_bucket=4",
+      "node": "n00014",
+      "objective": 0.84196,
+      "genome": "morgan2/2048+descriptors+charges->logreg+scaffold[morgan+descriptors+charges+scaffold\u2192logreg]"
+    },
+    {
+      "cell": "families=1|has_calibration=0|is_ensemble=0|model_cost=5|n_blocks=1|width_bucket=4",
+      "node": "n00012",
+      "objective": 0.83862,
+      "genome": "morgan2/2048+descriptors->hist_gradient_boosting-descriptors[morgan\u2192hist_gradient_boosting]"
+    },
+    {
+      "cell": "families=1|has_calibration=0|is_ensemble=0|model_cost=2|n_blocks=1|width_bucket=0",
+      "node": "n00024",
+      "objective": 0.83303,
+      "genome": "morgan2/2048+descriptors->knn_tanimoto-morgan[descriptors\u2192knn_tanimoto]"
+    }
+  ],
+  "config": {
+    "suite": "task:BBBP",
+    "generations": 20,
+    "seed": 0,
+    "gate": {
+      "alpha_target": 0.05,
+      "regression_tol": 0.02,
+      "min_improvement": 0.005,
+      "bootstrap_n": 2000,
+      "use_paired_bootstrap": true,
+      "require_contracts": true,
+      "correction": "none"
+    },
+    "budget": {
+      "wall_s": 90.0,
+      "memory_mb": 4096,
+      "cpu_s": null,
+      "network": false,
+      "scratch": true
+    },
+    "llm": "none"
+  },
+  "steering_objective": 0.90537,
+  "hidden_objective": null,
+  "hidden_per_task": {},
+  "accepted_gains": [],
+  "accepted_count": 1,
+  "permutation_probe": {
+    "n_evaluated": 21,
+    "n_screened": 10,
+    "n_accepted": 1,
+    "acceptance_rate": 0.0476,
+    "mean_candidate_delta": 0.00442,
+    "median_candidate_delta": 0.00969,
+    "frac_positive": 0.55,
+    "note": "under a true null, frac_positive should be ~0.5"
+  },
+  "elapsed_s": 122.3
+}
