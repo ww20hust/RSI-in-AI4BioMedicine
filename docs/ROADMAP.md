@@ -17,6 +17,15 @@ scientific value next*, not by what is easiest.
 - [x] Offline heuristic proposer so the loop runs with no API key
 - [x] 52 tests, each encoding a claim
 
+## Done — harness integration
+
+- [x] Two modes: harness (agent proposes, tool verifies) and service (tool owns
+      the loop)
+- [x] MCP server, zero required dependency, bounded outputs
+- [x] One instruction source rendered into eight harness formats
+- [x] `rsi_wait` that returns under any harness tool timeout
+- [x] Task inference from the data, with every inference reported and overridable
+
 ## Next: raise the ceiling of what a genome can express
 
 - [ ] **Learned representations.** The current feature blocks are
