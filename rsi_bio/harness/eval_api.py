@@ -49,12 +49,14 @@ MAX_FEEDBACK_CHARS = 4000
 def _load_dataset(data: str | Path, *, target: str | None,
                   split: str | None, metric: str | None,
                   kind: str | None, task_type: str | None,
-                  smiles_col: str | None = None):
+                  smiles_col: str | None = None,
+                  exclude: list[str] | None = None):
     from ..core.dataset import load_csv_task
     from ..core.task_rsi import infer_task
 
     inf = infer_task(data, target=target, kind=kind, task_type=task_type,
-                     metric=metric, split=split, smiles_col=smiles_col)
+                     metric=metric, split=split, smiles_col=smiles_col,
+                     exclude=exclude)
     ds = load_csv_task(inf.task, data_root="/")
     return inf, ds
 
@@ -71,6 +73,7 @@ def rsi_eval(candidate: dict[str, Any] | str, *, data: str | Path,
              target: str | None = None, split: str | None = None,
              metric: str | None = None, kind: str | None = None,
              task_type: str | None = None, smiles_col: str | None = None,
+             exclude: list[str] | None = None,
              feedback: bool = True) -> dict[str, Any]:
     """Score one candidate genome on one dataset.
 
@@ -92,11 +95,13 @@ def rsi_eval(candidate: dict[str, Any] | str, *, data: str | Path,
     why, in terms the *next* candidate can act on.
     """
     from ..core.genome import Genome, seed_genome
+    from ..core.probes import run_all_probes
     from ..core.solver import GenomeError, solve
 
     t0 = time.perf_counter()
     inf, ds = _load_dataset(data, target=target, split=split, metric=metric,
-                            kind=kind, task_type=task_type, smiles_col=smiles_col)
+                            kind=kind, task_type=task_type, smiles_col=smiles_col,
+                            exclude=exclude)
 
     if isinstance(candidate, str):
         try:
@@ -141,10 +146,44 @@ def rsi_eval(candidate: dict[str, Any] | str, *, data: str | Path,
         "elapsed_s": round(time.perf_counter() - t0, 2),
         "task": inf.as_dict(),
     }
+
+    # The same promotion probes service mode runs.  An agent that iterates by
+    # hand is *more* likely to chase a leaky score than the autonomous loop is,
+    # because nothing else in its context disagrees with it.  A candidate that
+    # does not clear the probes is returned with ``ok: false`` and the score
+    # withheld: there is no honest way to hand an agent a number it must not
+    # optimise.
+    probes = run_all_probes(ds, genome, score=float(pred.scores["primary"]))
+    blocking = [v for v in probes["verdicts"].values()
+                if v["severity"] == "veto" and not v["passed"]]
+    if blocking:
+        out["ok"] = False
+        out["score_withheld"] = round(float(pred.scores["primary"]), 5)
+        del out["score"]
+        out["vetoes"] = [v["statement"] for v in blocking]
+        out["probes"] = probes["verdicts"]
+        out["feedback"] = {
+            "diagnosis": ("this candidate's score is not reportable: "
+                          + " ".join(v["statement"] for v in blocking)),
+            "what_to_do": ("change the hypothesis, not the number. If the veto is "
+                           "identity leakage, the model is reading the identifier "
+                           "column — drop the `tabular` block or use a "
+                           "structure-based block instead."),
+        }
+        return _bounded(out, ds, genome)
+
+    out["probes"] = {k: v for k, v in probes["verdicts"].items() if not v["passed"]}
+    out["vetoes"] = []
+
     if feedback:
         out["feedback"] = _feedback(pred, base_pred, genome, ds)
         out["next_moves"] = _next_moves(pred, base_pred, genome, ds)
 
+    return _bounded(out, ds, genome)
+
+
+def _bounded(out: dict[str, Any], ds, genome) -> dict[str, Any]:
+    """Clip an oversized result to a file and keep the decision-relevant fields."""
     text = json.dumps(out, default=str)
     if len(text) > MAX_FEEDBACK_CHARS:
         p = Path(".rsi") / "evals"
@@ -316,7 +355,8 @@ def _diagnose_failure(error: str, genome) -> str:
 
 def rsi_proposals(data: str | Path, *, target: str | None = None,
                   k: int = 6, split: str | None = None,
-                  kind: str | None = None) -> dict[str, Any]:
+                  kind: str | None = None,
+                  exclude: list[str] | None = None) -> dict[str, Any]:
     """The axes an expert would try first, scored, so an agent can start anywhere.
 
     This is a *sweep*, not a search: it costs k evaluations and returns them
@@ -324,10 +364,11 @@ def rsi_proposals(data: str | Path, *, target: str | None = None,
     apply the best directly.
     """
     from ..core.genome import MODEL_PARAM_GRID, FeatureSpec, clone, seed_genome
+    from ..core.probes import run_all_probes
     from ..core.solver import GenomeError, solve
 
     inf, ds = _load_dataset(data, target=target, split=split, kind=kind,
-                            metric=None, task_type=None)
+                            metric=None, task_type=None, exclude=exclude)
     seed = seed_genome(ds.task.kind)
     cands: list[tuple[str, str, Any]] = []
 
@@ -361,7 +402,12 @@ def rsi_proposals(data: str | Path, *, target: str | None = None,
         })
     scored.sort(key=lambda d: -d["score"])
     base = solve(seed, ds)
-    return {
+
+    # Proposals are only useful if the *starting frame* is honest.  Running the
+    # dataset-level probes here means an agent learns about a leak before it
+    # spends its context climbing toward one.
+    dataset_probes = run_all_probes(ds, seed, identity_check=True)
+    out: dict[str, Any] = {
         "ok": True,
         "baseline": round(float(base.scores["primary"]), 5),
         "metric": ds.task.metric,
@@ -369,3 +415,16 @@ def rsi_proposals(data: str | Path, *, target: str | None = None,
         "next": "call rsi_eval(candidate) with any proposal, or edit one and "
                 "call rsi_eval again.",
     }
+    if dataset_probes["blocked"]:
+        out["ok"] = False
+        out["vetoes"] = dataset_probes["vetoes"]
+        out["feedback"] = {
+            "diagnosis": ("this dataset cannot produce a trustworthy score yet: "
+                          + " ".join(dataset_probes["vetoes"])),
+            "what_to_do": ("fix the data before searching: drop the named columns "
+                           "with `exclude=[...]` (CLI: `--exclude COL`) and call "
+                           "rsi_proposals again."),
+        }
+    elif dataset_probes["warnings"]:
+        out["warnings"] = dataset_probes["warnings"]
+    return out

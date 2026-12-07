@@ -52,7 +52,11 @@ class TaskResult:
 
     @property
     def primary(self) -> float:
-        return float(self.scores.get("primary", 0.0))
+        # Preserve NaN.  Substituting 0.0 here is a wrong number: it ranks a
+        # candidate that could not be scored *worse than* one that scored badly,
+        # and it outranks nothing — but it silently enters averages elsewhere.
+        # ``aggregate_scores`` already skips non-finite values.
+        return float(self.scores.get("primary", float("nan")))
 
 
 @dataclass
@@ -72,7 +76,9 @@ class SuiteResult:
             "aggregate": round(self.aggregate, 5),
             "steering": round(self.steering, 5),
             "errors": self.errors, "runtime_s": round(self.runtime_s, 2),
-            "tasks": {k: {"primary": round(v.primary, 5), "ok": v.ok,
+            "tasks": {k: {"primary": (round(v.primary, 5)
+                                      if math.isfinite(v.primary) else None),
+                          "ok": v.ok,
                           "error": v.error, "scores": v.scores,
                           "runtime_s": v.runtime_s}
                       for k, v in self.tasks.items()},
@@ -492,6 +498,7 @@ def suite_summary(res: SuiteResult) -> str:
              f"steering={res.steering:.4f} errors={res.errors}"]
     for k, v in sorted(res.tasks.items()):
         flag = "ok " if v.ok else "ERR"
-        lines.append(f"  {flag} {k:22s} {v.primary:8.4f}  ({v.runtime_s:5.1f}s)"
+        shown = f"{v.primary:8.4f}" if math.isfinite(v.primary) else "     n/a"
+        lines.append(f"  {flag} {k:22s} {shown}  ({v.runtime_s:5.1f}s)"
                      + (f"  {v.error[:70]}" if v.error else ""))
     return "\n".join(lines)

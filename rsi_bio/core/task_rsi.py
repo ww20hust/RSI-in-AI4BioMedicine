@@ -40,6 +40,7 @@ from .benchmarks import TASK_KIND, aggregate_scores, build_dataset
 from .dataset import Dataset, Task, load_csv_task
 from .evolution import EvolutionLoop, LoopConfig
 from .genome import Genome, seed_genome
+from .probes import Verdict, run_all_probes
 from .sandbox import Budget
 from .science import (association_scan, build_report, describe_dataset,
                       leakage_audit, scaffold_shift_audit)
@@ -131,7 +132,8 @@ def infer_task(data_path: str | Path, *, target: str | None = None,
                smiles_col: str | None = None, sequence_col: str | None = None,
                id_col: str | None = None, group_col: str | None = None,
                name: str | None = None, test_frac: float = 0.2,
-               val_frac: float = 0.15) -> InferredTask:
+               val_frac: float = 0.15,
+               exclude: Sequence[str] | None = None) -> InferredTask:
     """Infer a complete, runnable :class:`Task` from a CSV.
 
     Everything inferred is reported in ``notes``; anything that could plausibly
@@ -144,6 +146,14 @@ def infer_task(data_path: str | Path, *, target: str | None = None,
     cols = list(frame.columns)
     notes: list[str] = []
     warnings: list[str] = []
+
+    if exclude:
+        missing = [c for c in exclude if c not in cols]
+        if missing:
+            raise ValueError(f"exclude names columns not in {path.name}: {missing}")
+        cols = [c for c in cols if c not in exclude]
+        notes.append(f"excluded {len(exclude)} column(s) by request: "
+                     f"{', '.join(exclude)}")
 
     # -- label ---------------------------------------------------------
     if target is None:
@@ -299,6 +309,7 @@ def infer_task(data_path: str | Path, *, target: str | None = None,
         test_frac=test_frac,
         val_frac=val_frac,
         description=f"Auto-inferred from {path.name}",
+        extra={"drop_columns": list(exclude)} if exclude else {},
     )
     return InferredTask(task=task, notes=notes, warnings=warnings)
 
@@ -322,6 +333,9 @@ class TaskRSIResult:
     run_dir: str
     elapsed_s: float
     archive_summary: dict[str, Any]
+    probes: dict[str, Any] = field(default_factory=dict)
+    warnings: list[str] = field(default_factory=list)
+    blocked: bool = False
 
     @property
     def improvement(self) -> float:
@@ -350,6 +364,8 @@ class TaskRSIResult:
             "accepted": sum(1 for h in self.history if h.get("accepted")),
             "best_genome": self.best_genome.short(),
             "vetoes": self.vetoes,
+            "warnings": self.warnings,
+            "blocked": self.blocked,
             "elapsed_s": round(self.elapsed_s, 1),
         }
 
@@ -379,6 +395,7 @@ def run_task_rsi(task: Task | InferredTask | str | Path, *,
                  smiles_col: str | None = None,
                  id_col: str | None = None,
                  group_col: str | None = None,
+                 exclude: Sequence[str] | None = None,
                  verbose: bool = True) -> TaskRSIResult:
     """Give it a dataset and a task; it does the rest.
 
@@ -398,7 +415,7 @@ def run_task_rsi(task: Task | InferredTask | str | Path, *,
         inferred = infer_task(
             task, target=target, kind=kind, task_type=task_type, metric=metric,
             split=split, smiles_col=smiles_col, id_col=id_col, group_col=group_col,
-            test_frac=test_frac, val_frac=val_frac,
+            test_frac=test_frac, val_frac=val_frac, exclude=exclude,
         )
     t = inferred.task
     if verbose:
@@ -488,13 +505,29 @@ def run_task_rsi(task: Task | InferredTask | str | Path, *,
         predictions={"p_test": best_pred.p_test},
         analyses=analyses, audits=audits,
     )
-    vetoes = report.get("vetoes", [])
 
     history = [
         {"gen": h.gen, "op": h.op, "accepted": h.accepted, "delta": round(h.delta, 5),
          "objective": round(h.objective, 5), "reason": h.reason}
         for h in loop.history
     ]
+
+    # ---- 5b. promotion probes -----------------------------------------
+    # These can *block* the headline number, so they run before anything is
+    # written.  The science layer's audit-derived vetoes (label permutation,
+    # identity-only AUC) are converted to verdicts and passed in, so one list
+    # describes everything that argues against the result.
+    science_verdicts = [
+        Verdict(name=f"science_{i}", passed=False, severity="veto", statement=v)
+        for i, v in enumerate(report.get("vetoes", []))
+    ]
+    probe_out = run_all_probes(ds, best.genome, history=history, seed=seed,
+                               extra=science_verdicts)
+
+    vetoes = list(dict.fromkeys(probe_out["vetoes"]))
+    warnings = list(probe_out["warnings"])
+    blocked = bool(probe_out["blocked"])
+
     result = TaskRSIResult(
         task=inferred,
         seed_objective=seed_obj,
@@ -509,6 +542,9 @@ def run_task_rsi(task: Task | InferredTask | str | Path, *,
         run_dir=str(run_path),
         elapsed_s=time.perf_counter() - t0,
         archive_summary=loop.archive.summary(),
+        probes=probe_out["verdicts"],
+        warnings=warnings,
+        blocked=blocked,
     )
 
     (run_path / "TASK_REPORT.md").write_text(_task_markdown(result))
@@ -521,6 +557,9 @@ def run_task_rsi(task: Task | InferredTask | str | Path, *,
         "history": history,
         "audits": audits,
         "vetoes": vetoes,
+        "warnings": warnings,
+        "blocked": blocked,
+        "probes": probe_out["verdicts"],
         "archive": loop.archive.summary(),
         "permutation_probe": loop_out.get("permutation_probe"),
     }, indent=2, default=str))
@@ -531,6 +570,9 @@ def run_task_rsi(task: Task | InferredTask | str | Path, *,
               f"({result.improvement:+.4f})")
         print(f"  accepted {result.summary()['accepted']} of {len(history)} mutations")
         print(f"  best genome: {best.genome.short()}")
+        for name, v in probe_out["verdicts"].items():
+            mark = "!" if not v["passed"] else "·"
+            print(f"  {mark} probe {name}: {v['statement'][:110]}")
         if vetoes:
             print("\n  VETOES:")
             for v in vetoes:
@@ -589,10 +631,17 @@ class _SingleTaskLoop(EvolutionLoop):
 
 def _task_markdown(r: TaskRSIResult) -> str:
     t = r.task.task
+    verdict_line = (
+        "> **⛔ BLOCKED — the headline number below must not be used.** "
+        "At least one probe vetoed this result; see *Probes*." if r.blocked else
+        "> **No probe vetoed this result.** It is still retrospective."
+    )
     lines = [
         f"# RSI on `{t.task_id}`",
         "",
         f"> {r.task.notes[0] if r.task.notes else ''}",
+        "",
+        verdict_line,
         "",
         "## Result",
         "",
@@ -610,6 +659,25 @@ def _task_markdown(r: TaskRSIResult) -> str:
         "",
         f"Best genome: `{r.best_genome.short()}`",
         "",
+    ]
+
+    # Probes come before the metric detail on purpose: a reader who stops after
+    # the first table must have seen the qualification.
+    if r.probes:
+        lines += ["## Probes", "",
+                  "| probe | verdict | measurement |",
+                  "|---|---|---|"]
+        for name, v in r.probes.items():
+            mark = "⛔ veto" if (v["severity"] == "veto" and not v["passed"]) else (
+                "⚠ warn" if not v["passed"] else "✓ pass")
+            meas = json.dumps(v.get("measurement", {}), default=str)
+            lines.append(f"| `{name}` | {mark} | {meas[:160]} |")
+        lines.append("")
+        for name, v in r.probes.items():
+            lines.append(f"- **{name}** — {v['statement']}")
+        lines.append("")
+
+    lines += [
         "## Metric detail",
         "",
         "| metric | baseline | after RSI |",
@@ -644,6 +712,12 @@ def _task_markdown(r: TaskRSIResult) -> str:
         lines.append("```json")
         lines.append(json.dumps(a, indent=2, default=str)[:1400])
         lines.append("```")
+        lines.append("")
+
+    if r.warnings:
+        lines += ["## ⚠ Qualifications", ""]
+        for w in r.warnings:
+            lines.append(f"- {w}")
         lines.append("")
 
     if r.vetoes:

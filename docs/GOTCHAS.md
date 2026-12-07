@@ -71,6 +71,14 @@ each empty-scaffold molecule its own group (`@single_<i>`).
 scaffolds first, then assign whole groups; cap the test fraction so one huge
 scaffold family cannot swallow the split.
 
+**An unstratified random split can put zero positives in test.** sklearn then
+returns NaN for AUC, and two separate places used to rewrite NaN into `0.0`:
+`evaluate` (the metric vector) and `TaskResult.primary` (the archive's view of a
+task). The run then reports "AUC 0.0" — which reads as "the model is broken"
+while actually being "there is nothing to measure". Random splits are now
+stratified, `evaluate` keeps NaN, and `perfect_score` vetoes an undefined metric
+outright.
+
 ## Numpy / scikit-learn
 
 **`random.Random.choice(n, p=probs)` does not exist** — that is

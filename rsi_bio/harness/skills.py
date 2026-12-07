@@ -63,6 +63,22 @@ regression on protected tasks, a positive paired-bootstrap effect, and a
 corrected significance threshold. The report includes a `permutation_probe` that
 shows how often the loop accepted changes under a null. Read it.
 
+## When the tool says no
+
+`rsi_eval` returns `ok: false` and *withholds the score* when a promotion probe
+vetoes the candidate. This is not an error to work around — the score is not
+reportable, and optimising it is the failure mode the probe exists to catch.
+
+| veto | means | what to do |
+|---|---|---|
+| `identity_blinding` | the score depends on entity-name columns | drop the `tabular` block, or exclude the named columns |
+| `label_restatement` | a column restates the label | pass `exclude=[...]` with the named column and re-run |
+| `perfect_score` | AUC ≥ 0.999, or the metric is undefined on the slice | find the duplicate/leaked rows; re-split if a class is missing |
+| `effective_n` | the test set is too small for the claim | report descriptively; do not claim an improvement |
+| `tool_silence` | a tool reports success while dropping fields | a tool bug, not a model bug; fix the tool |
+
+When a veto says `exclude`, honour it: `rsi_eval(..., exclude=["col"])`.
+
 If `frac_positive` is near 0.5 and the mean candidate delta is near 0, the loop
 selected noise. Report that rather than the headline gain.
 """

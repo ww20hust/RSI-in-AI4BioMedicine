@@ -10,6 +10,53 @@ For candidate `c`, incumbent `i`, suite `S` with tasks `t ∈ S`:
 `s_t(·)` is the primary score (oriented so higher is better), `n_t` the number of
 test rows, `Δ = mean_t(s_t(c) − s_t(i))`.
 
+## 0. Promotion probes (run before anything is written)
+
+Four checks decide whether a result may be *reported*, as distinct from whether a
+candidate may *replace* the incumbent. Each corresponds to a published number
+showing that a good score can mean the pipeline measured the wrong thing.
+
+| Probe | Fires on | Severity |
+|---|---|---|
+| `identity_blinding` | Blinding entity-name columns drops the score by > 0.15 | **veto** |
+| `tool_silence` | A declared tool returns success while dropping or nulling a promised field | **veto** |
+| `effective_n` | Test set below 60 rows / 20 minority rows | veto below half the floor, else warn |
+| `perfect_score` | AUC ≥ 0.999, or a metric undefined on the slice | **veto** above 40 test rows |
+
+### Why identity blinding is a veto, not a footnote
+
+Agents on a clinical entity-linked benchmark scored **0.742 when the entity was
+named and 0.082 when it was blinded**, against a 0.093 chance rate (Brilli,
+arXiv:2610.36510). The blinding gap is not a caveat to append to a discussion —
+it is the difference between "learned mechanism" and "recognised the name". A
+pipeline whose advantage vanishes when identifiers are removed has *no*
+biological content, and reporting its score as a result is the failure this
+probe exists to prevent.
+
+The probe is `applicable: false` when the genome does not read the frame at all
+(molecular and sequence genomes featurise the structure, not the identifier
+column). It says so rather than running a comparison guaranteed to pass.
+
+### Why tools are checked for silence
+
+An audit of 2,700 biomedical tools found **91 validated silent failures across 15
+tools** — invocations that report success while dropping fields
+(arXiv:2609.26836). A genome that consumes an empty DataFrame "succeeds" and
+scores worse for a reason nobody can see. Every tool is therefore invoked twice,
+on a representative and a *degenerate* input, and compared against the fields it
+declares. The first run of this probe found a real bug in this repository:
+`protein_properties("")` returned only `{"length": 0}` while every consumer
+expected eight fields.
+
+### Why the perfect score is a veto
+
+Real label noise puts an honest ceiling below 1.0. A perfect score on more than
+40 held-out rows means duplicate rows across the split, the target in a feature,
+or the grouping key left as a column — and because it becomes the highest-scoring
+archive node, every later generation descends from it. The same probe vetoes a
+metric that is *undefined* (AUC on a single-class test slice), which previously
+became a silent 0.0 through `evaluate`.
+
 ## 1. Contract gate (hard, no exceptions)
 
 The fixed substrate must pass its own suite, in the sandbox:
@@ -111,3 +158,14 @@ accept. This is the correct ordering — early high-confidence gains compound.
 
 If `frac_positive ≈ 0.5` and `mean_candidate_delta ≈ 0` while the loop reports
 improvement, the loop is selecting noise. That is what this block is for.
+
+### Reproducibility is also a claim
+
+Jupyter notebooks reproduce end-to-end at about **8.5%** (Pimentel et al.,
+GigaScience 2023, DOI 10.1093/gigascience/giad113). A pipeline that reports a
+number nobody can re-derive is indistinguishable from one that made it up. Every
+run therefore writes `task_result.json` alongside `TASK_REPORT.md`, and the
+figures in `runs/` are the receipts — the report and the genome, not the weights.
+Re-running `rsi-bio task` on the same CSV with the same seed reproduces the
+number; a change in it is a change in the code, and `docs/GOTCHAS.md` records
+every one that produced a wrong number instead of an error.

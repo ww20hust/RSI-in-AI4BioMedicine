@@ -22,3 +22,6 @@ runs/smoke/
 .DS_Store
 .idea/
 .vscode/
+
+# Scratch: per-evaluation dumps and ad-hoc runs
+.rsi/

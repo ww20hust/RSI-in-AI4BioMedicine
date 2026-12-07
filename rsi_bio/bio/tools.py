@@ -92,7 +92,14 @@ def protein_properties(seq: str) -> dict[str, float]:
     """
     s = clean_seq(seq)
     if not s:
-        return {"length": 0.0}
+        # Return the full schema with zero values.  Returning only ``length``
+        # was a textbook silent failure: the caller sees success, then imputes
+        # eight missing fields as whatever the pandas default happens to be.
+        # ``tests/test_probes.py`` now asserts this and the degenerate-input
+        # probe in ``core/probes.py`` would veto on it.
+        return {"length": 0.0, "molecular_weight": 0.0, "gravy": 0.0,
+                "isoelectric_point": 0.0, "aromaticity": 0.0,
+                "net_charge_ph7": 0.0, "frac_charged": 0.0, "mean_volume": 0.0}
 
     avg_mass = {
         "A": 89.1, "R": 174.2, "N": 132.1, "D": 133.1, "C": 121.2, "Q": 146.2,

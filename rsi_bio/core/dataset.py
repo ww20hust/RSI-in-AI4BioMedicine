@@ -159,6 +159,15 @@ def load_csv_task(task: Task, data_root: str | Path = "data") -> Dataset:
     if task.target is None or task.target not in frame.columns:
         raise ValueError(f"target column {task.target!r} not in {path.name}")
 
+    # Columns the caller excluded.  ``label_restatement`` tells the user which
+    # columns to drop; this is how they do it without editing the file.
+    drop = list(task.extra.get("drop_columns") or ())
+    if drop:
+        absent = [c for c in drop if c not in frame.columns]
+        if absent:
+            raise ValueError(f"drop_columns names columns not in {path.name}: {absent}")
+        frame = frame.drop(columns=drop)
+
     if task.task_type == "classification":
         raw = frame[task.target]
         y = (raw == task.positive_label).astype(int).to_numpy()
@@ -270,6 +279,33 @@ def make_split(ds: Dataset, seed: int = 0) -> Split:
         return Split(np.array(sorted(order[:cut_val])),
                      np.array(sorted(order[cut_val:cut_test])),
                      np.array(sorted(order[cut_test:])))
+
+    if ds.is_classification and len(np.unique(ds.y)) > 1:
+        # Stratify.  An unstratified split of an imbalanced endpoint regularly
+        # produces a test set with zero positives; sklearn then returns NaN for
+        # AUC and ``evaluate`` used to rewrite that to 0.0 — a wrong number that
+        # looks like a broken model.  Stratifying removes the cause; the guard in
+        # ``evaluate`` catches whatever remains.
+        pos = rng.permutation(np.where(ds.y == 1)[0])
+        neg = rng.permutation(np.where(ds.y != 1)[0])
+
+        # Allocate each part by drawing a share of positives and of negatives,
+        # so every part keeps roughly the global prevalence.
+        p_rate = len(pos) / n
+        n_pos_test = min(len(pos), max(1, int(round(n_test * p_rate))))
+        n_neg_test = min(len(neg), max(1, n_test - n_pos_test))
+        test = np.concatenate([pos[:n_pos_test], neg[:n_neg_test]])
+
+        take_val = n_val if ds.task.val_frac > 0 else 0
+        n_pos_val = min(len(pos) - n_pos_test, max(1, int(round(take_val * p_rate)))) \
+            if take_val else 0
+        n_neg_val = min(len(neg) - n_neg_test, max(1, take_val - n_pos_val)) \
+            if take_val else 0
+        val = np.concatenate([pos[n_pos_test:n_pos_test + n_pos_val],
+                              neg[n_neg_test:n_neg_test + n_neg_val]])
+        rest = np.concatenate([pos[n_pos_test + n_pos_val:],
+                               neg[n_neg_test + n_neg_val:]])
+        return Split(np.sort(rest), np.sort(val), np.sort(test))
 
     perm = rng.permutation(n)
     test = perm[:n_test]
@@ -387,19 +423,30 @@ HIGHER_IS_BETTER = {
 
 def evaluate(y_true: np.ndarray, y_prob: np.ndarray, task_type: str,
              primary: str) -> dict[str, float]:
-    """Full metric vector.  ``primary`` is the headline number."""
+    """Full metric vector.  ``primary`` is the headline number.
+
+    A metric that is undefined on this slice (AUC with one class, Spearman with
+    constant predictions) returns NaN and stays NaN.  It used to be rewritten to
+    0.0, which is a *wrong number* — it reads as "the model is terrible" when the
+    truth is "this number has no meaning here".  Callers that need a scalar use
+    :func:`objective`, which propagates NaN so the gate and the archive both
+    refuse to rank a candidate on an undefined metric.
+    """
     if task_type == "classification":
         scores = {k: f(y_true, y_prob) for k, f in CLASSIFICATION_METRICS.items()}
     else:
         scores = {k: f(y_true, y_prob) for k, f in REGRESSION_METRICS.items()}
     scores["primary"] = scores.get(primary, float("nan"))
-    for k, v in list(scores.items()):
-        if v != v:  # NaN
-            scores[k] = 0.0 if HIGHER_IS_BETTER.get(k, True) else 1.0
     return scores
 
 
 def objective(scores: dict[str, float], primary: str = "primary") -> float:
-    """Scalar objective used by the evolutionary gate."""
-    v = scores.get(primary, scores.get("primary", 0.0))
-    return float(v) if v == v else 0.0
+    """Scalar objective used by the evolutionary gate.
+
+    NaN in, NaN out.  A candidate whose primary metric is undefined on this
+    slice cannot be ranked against one whose metric is defined, and promoting it
+    as "0.0" would put it *below* the seed and silently end the search.  Callers
+    compare with ``math.isfinite`` before ranking.
+    """
+    v = scores.get(primary, scores.get("primary", float("nan")))
+    return float(v) if v == v else float("nan")

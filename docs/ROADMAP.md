@@ -15,7 +15,22 @@ scientific value next*, not by what is easiest.
       probes, evidence classes, vetoes
 - [x] Content-addressed feature cache (60 s → 0.5 s evaluations)
 - [x] Offline heuristic proposer so the loop runs with no API key
-- [x] 85 tests, each encoding a claim
+- [x] 107 tests, each encoding a claim
+
+## Done — promotion probes
+
+- [x] `identity_blinding`: scores the same genome with entity-name columns
+      constant-folded, vetoes a > 0.15 collapse. Skipped honestly when the genome
+      never reads the frame (molecular/sequence blocks).
+- [x] `tool_silence`: every declared tool invoked on a representative *and* a
+      degenerate input, compared against the fields it promises. Found a real
+      bug on its first run (`protein_properties("")` dropped four fields).
+- [x] `effective_n`: refuses a comparative claim below the test-set floor.
+- [x] `perfect_score`: vetoes AUC ≥ 0.999 and any metric undefined on the slice;
+      the latter was a silent 0.0 in `evaluate` and `TaskResult.primary`.
+- [x] Probes run in both modes — the autonomous loop and `rsi_eval` — and
+      `rsi_eval` withholds a vetoed score rather than returning it.
+- [x] Random splits are stratified, so a test slice can no longer be one class.
 
 ## Done — harness integration
 

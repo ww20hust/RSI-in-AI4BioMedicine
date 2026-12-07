@@ -277,7 +277,8 @@ def cmd_task(args: argparse.Namespace) -> int:
         memory_mb=args.memory_mb, audit=not args.no_audit,
         question=args.question, kind=args.kind, task_type=args.task_type,
         metric=args.metric, split=args.split, smiles_col=args.smiles_col,
-        id_col=args.id_col, group_col=args.group_col, verbose=not args.quiet,
+        id_col=args.id_col, group_col=args.group_col,
+        exclude=args.exclude, verbose=not args.quiet,
     )
     if args.json:
         print(json.dumps(r.summary(), indent=2, default=str))
@@ -469,6 +470,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--smiles-col")
     p.add_argument("--id-col")
     p.add_argument("--group-col")
+    p.add_argument("--exclude", nargs="+", default=None, metavar="COL",
+                   help="columns to drop before modelling (e.g. a column that "
+                        "restates the target; the report names them)")
     p.add_argument("--json", action="store_true")
     p.add_argument("--quiet", action="store_true")
     p.set_defaults(func=cmd_task)

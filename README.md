@@ -46,29 +46,58 @@ print(ev["score"], ev["feedback"], ev["next_moves"])
 | Reality | Design consequence |
 |---|---|
 | A random split leaks near-duplicate chemistry | Molecular tasks default to **scaffold-disjoint** splits; the reported number is the honest one |
-| Labels are often encoded in identifiers (gene names, compound series) | An **identity probe** fits a model on identifiers alone and **vetoes** a headline score if it works |
+| Labels are often encoded in identifiers (gene names, compound series) | A **blinding probe** re-scores the winner with every entity name removed and **vetoes** a headline score that depends on them |
 | Ground truth is expensive and noisy | Every number is tagged `measured` / `curated` / `predicted` / `inferred`; a pipeline that finds signal in **permuted labels** is vetoed |
 | Effect sizes beat point estimates | The gate uses a **paired bootstrap** over test rows, then a Šidák correction across generations |
 | "Improved" can mean "specialised on the metric and broke everything else" | **Protected tasks** are checked before any promotion |
+| Tool layers fail *silently* — success returned, fields dropped | Every tool is invoked on a degenerate input and checked against the fields it declares |
+| A perfect score on real labels is a property of the split | AUC ≥ 0.999, or a metric undefined on the slice, is a **veto**, not a win |
 | Clinical claims need more than an AUC | Reports refuse to claim clinical validity, and `rsi_result` returns `vetoes` before the score |
 | Most self-improvement results are selection of noise | Every run reports a **permutation probe**: how often the gate accepted under a null |
+
+The three probes that write the veto list come from published measurements, not
+intuition: agents scored **0.742 named / 0.082 blinded** on a clinical benchmark
+(arXiv:2610.36510), an audit found **91 silent tool failures** across 15
+biomedical tools (arXiv:2609.26836), and published notebooks reproduce at about
+**8.5%** (GigaScience 2023). See [docs/GATE.md](docs/GATE.md#0-promotion-probes-run-before-anything-is-written).
 
 ---
 
 ## Results on real public data
 
 Seeds are linear baselines, so there is something to climb. All numbers are
-reproducible with the commands in `runs/`.
+reproducible with the commands recorded under `runs/`.
 
 | Task | Data | Split | Baseline → after RSI |
 |---|---|---|---|
 | BBBP blood-brain barrier | MoleculeNet, 2 050 cmpds | scaffold | AUC 0.8421 → **0.9054** |
 | BACE-1 inhibition | MoleculeNet, 1 513 cmpds | scaffold | AUC 0.7887 → **0.8656** |
-| ClinVar missense triage | 4 338 variants + UniProt | cluster (gene-disjoint) | AUC 0.9587 → **0.9754** |
+| ClinVar missense triage | curated biochemical benchmark, 1 400 variants | random | AUC 0.9587 → **0.9754** |
 | ProteinGym BLAT_ECOLX | deep mutational scan, 4 996 variants | protein-disjoint | ρ 0.749 → **0.818** (BLOSUM62-only null: 0.33) |
 
 On BBBP the tool independently raised a veto that most published pipelines would
 have missed: a model trained on the `name` column alone reaches AUC 0.76.
+
+### Two ClinVar numbers, and why both are here
+
+Pointing the tool at the **raw** ClinVar export (`clinvar_variants.csv`, 4 338
+rows, gene-disjoint by protein change) gives AUC 0.6690 → **0.8683**. Pointing it
+at the curated benchmark above gives 0.9754. The difference is not a bug and not
+a better model — the raw export ships `clinical_significance`, the text the label
+was derived from, and the curated benchmark derives its features from sequence
+instead.
+
+The first run of `label_restatement` found exactly that: a random forest read the
+column and scored a perfect 1.0000 on 854 held-out variants. The tool refused to
+report it and named the column. Re-run with the leak excluded:
+
+```bash
+python -m rsi_bio.cli task data/raw/clinvar_variants.csv --exclude clinical_significance
+```
+
+That is the whole argument for this repository in one comparison: the leaky
+pipeline and the honest one differ by roughly 0.13 AUC, and only one of them
+is a result.
 
 ---
 
@@ -160,11 +189,12 @@ rsi_bio/
     archive.py    lineage DAG + MAP-Elites frontier
     sandbox.py    budgeted execution + contract suite
     science.py    FDR scans, leakage probes, evidence classes, vetoes
+    probes.py     the four vetoes: identity blinding, tool silence, effective n, perfect score
     mutation.py   10 typed mutation operators
     featurize.py  molecular / protein / tabular feature blocks
   bio/         data sources, variant biochemistry, ProteinGym, biomedical tools
 docs/          GATE, HARNESSES, SANDBOX, DATA, GOTCHAS, ROADMAP, REFERENCES
-tests/         85 tests, each encoding a claim the repository makes
+tests/         107 tests, each encoding a claim the repository makes
 runs/          receipts from real runs (reports + histories, not model weights)
 ```
 

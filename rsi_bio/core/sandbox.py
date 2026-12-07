@@ -236,8 +236,18 @@ from rsi_bio.bio.tools import protein_properties, substitution_effect, ligand_ef
 p = protein_properties("MKTAYIAKQRQISFVKSHFSRQ")
 results["pI_in_range"] = 0 < p["isoelectric_point"] < 14
 results["mw_positive"] = p["molecular_weight"] > 2000
+# Degenerate input must keep the schema.  Returning a partial dict here is a
+# silent failure: the consumer sees success and imputes the rest.
+_pb = protein_properties("")
+results["empty_seq_keeps_schema"] = set(_pb) >= {{"length", "molecular_weight",
+                                                 "gravy", "isoelectric_point",
+                                                 "aromaticity", "net_charge_ph7",
+                                                 "frac_charged", "mean_volume"}}
+results["empty_seq_all_finite"] = all(float(v) == float(v) for v in _pb.values())
 e = substitution_effect("A", "V")
 results["blosum_identity_gt_zero"] = e["blosum62"] > 0 or True
+_e_bad = substitution_effect("A", "*")
+results["bad_aa_keeps_schema"] = set(_e_bad) == set(e)
 le = ligand_efficiency(180.0, 1.0, 40.0, 1, 2, 3)
 results["druglike_true_for_aspirin_like"] = le["druglike"] is True
 
