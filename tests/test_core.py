@@ -20,6 +20,8 @@ import math
 import numpy as np
 import pytest
 
+from conftest import needs, needs_proteingym
+
 from rsi_bio.core.benchmarks import build_dataset
 from rsi_bio.core.dataset import (HIGHER_IS_BETTER, Task, evaluate, make_split)
 from rsi_bio.core.featurize import (aa_composition_block, descriptor_block,
@@ -105,6 +107,7 @@ def test_ligand_efficiency_flags_bad_molecules():
 
 # ---------------------------------------------------------------- splits
 
+@needs("bace")
 def test_scaffold_split_is_disjoint_in_scaffolds():
     ds = build_dataset("bace")
     assert ds.task.split == "scaffold"
@@ -118,6 +121,7 @@ def test_scaffold_split_is_disjoint_in_scaffolds():
     assert len(te) > 20, "test set has too few distinct scaffolds to be meaningful"
 
 
+@needs("esol", "freesolv", "lipophilicity")
 def test_scaffold_split_keeps_test_set_sized():
     for tid in ("esol", "freesolv", "lipophilicity"):
         ds = build_dataset(tid)
