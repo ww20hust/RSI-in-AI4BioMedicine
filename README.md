@@ -164,7 +164,7 @@ rsi_bio/
     featurize.py  molecular / protein / tabular feature blocks
   bio/         data sources, variant biochemistry, ProteinGym, biomedical tools
 docs/          GATE, HARNESSES, SANDBOX, DATA, GOTCHAS, ROADMAP, REFERENCES
-tests/         83 tests, each encoding a claim the repository makes
+tests/         85 tests, each encoding a claim the repository makes
 runs/          receipts from real runs (reports + histories, not model weights)
 ```
 
