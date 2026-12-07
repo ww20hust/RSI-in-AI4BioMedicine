@@ -1,0 +1,41 @@
+==============================================================================
+RSI-Bio run  suite=task:clinvar_variants  generations=12
+  tasks=['clinvar_variants']
+  steering=['clinvar_variants']  protected=['clinvar_variants']
+  llm=none  archive=runs/task_variant
+==============================================================================
+
+[gen 0] seed seed[aa_composition+physchem_window→random_forest] objective=0.95875
+          clinvar_variants       0.95875
+  screening 9 single-axis variants (no gate; ranking only):
+    screen:model=gradient_boosting 0.97537
+    screen:model=hist_gradient_boosting 0.97151
+    screen:model=mlp             0.96649
+  incumbent -> screen:model=gradient_boosting (0.97537)
+[gen   1] reject  set_hyperparam   aa_composition+win16+kmer2->random_forest*[aa_composition+physchem_window+kmer→random_forest] obj=0.96010 (-0.01527)  improvement -0.0153 below min_improvement 0.005
+[gen   2] reject  swap_model       aa_composition+win16+win24->ridge[aa_composition+physchem_window+physchem_window→ridge] obj=0.93805 (+0.00000)  regression on protected task clinvar_variants (-0.0373)
+[gen   3] reject  change_preproc   screen_logreg%sel[aa_composition+physchem_window→logreg] obj=0.95444 (+0.00000)  regression on protected task clinvar_variants (-0.0209)
+[gen   4] reject  change_preproc   screen_physchem_window%sca[aa_composition+physchem_window+physchem_window→random_forest] obj=0.95891 (-0.01646)  improvement -0.0165 below min_improvement 0.005
+[gen   5] reject  change_selector  seed~model[aa_composition+physchem_window→random_forest] obj=0.95875 (-0.01662)  improvement -0.0166 below min_improvement 0.005
+[gen   6] reject  drop_block       aa_composition+win16->random_forest-physchem_window[aa_composition→random_forest] obj=0.97944 (+0.00407)  improvement +0.0041 below min_improvement 0.005
+[gen   7] reject  change_preproc   screen_mlp%sca[aa_composition+physchem_window→mlp] obj=0.53525 (+0.00000)  regression on protected task clinvar_variants (-0.4401)
+[gen   8] reject  swap_model       aa_composition->extra_trees[aa_composition→extra_trees] obj=0.97141 (-0.00396)  improvement -0.0040 below min_improvement 0.005
+[gen   9] reject  add_member       screen_kmer&knn_tanimoto[aa_composition+physchem_window+kmer→ensemble_rank] obj=0.95589 (-0.01948)  improvement -0.0195 below min_improvement 0.005
+[gen  10] reject  change_selector  aa_composition+win16->random_forest-physchem_window~model[aa_composition→random_forest] obj=0.97944 (+0.00407)  improvement +0.0041 below min_improvement 0.005
+[gen  11] reject  swap_model       aa_composition+win16+win24->naive_bayes[aa_composition+physchem_window+physchem_window→naive_bayes] obj=0.93105 (+0.00000)  regression on protected task clinvar_variants (-0.0443)
+[gen  12] reject  swap_model       aa_composition+win16+win24->random_forest[aa_composition+physchem_window+physchem_window→random_forest] obj=0.97077 (-0.00460)  improvement -0.0046 below min_improvement 0.005
+
+==============================================================================
+SUMMARY
+  nodes                  22
+  accepted               1
+  rejected               21
+  errors                 0
+  cells_occupied         11
+  best_objective         0.97537
+  best_node              n00003
+  seed_objective         0.95875
+  improvement            0.01662
+  total_wall_s           4.6
+  total_llm_calls        0
+==============================================================================

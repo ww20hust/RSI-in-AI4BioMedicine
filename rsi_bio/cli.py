@@ -284,6 +284,28 @@ def cmd_task(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_eval(args: argparse.Namespace) -> int:
+    """Score one candidate genome (harness mode: the agent drives the search)."""
+    from .harness.eval_api import rsi_eval
+    cand = {}
+    if args.candidate:
+        cand = json.loads(Path(args.candidate).read_text()) if Path(args.candidate).exists() \
+            else json.loads(args.candidate)
+    elif args.genome:
+        cand = json.loads(Path(args.genome).read_text())
+    print(json.dumps(rsi_eval(cand, data=args.data, target=args.target,
+                              split=args.split, metric=args.metric),
+                     indent=2, default=str))
+    return 0
+
+
+def cmd_proposals(args: argparse.Namespace) -> int:
+    from .harness.eval_api import rsi_proposals
+    print(json.dumps(rsi_proposals(args.data, target=args.target, k=args.k),
+                     indent=2, default=str))
+    return 0
+
+
 def cmd_plan(args: argparse.Namespace) -> int:
     """Assess a dataset without spending any compute on the loop."""
     from .harness.protocol import rsi_plan
@@ -430,6 +452,21 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", action="store_true")
     p.add_argument("--quiet", action="store_true")
     p.set_defaults(func=cmd_task)
+
+    p = sub.add_parser("eval", help="score one candidate genome (harness mode)")
+    p.add_argument("data")
+    p.add_argument("--candidate", help="genome JSON string or path (default: domain prior)")
+    p.add_argument("--genome")
+    p.add_argument("--target")
+    p.add_argument("--split")
+    p.add_argument("--metric")
+    p.set_defaults(func=cmd_eval)
+
+    p = sub.add_parser("proposals", help="rank the obvious first moves")
+    p.add_argument("data")
+    p.add_argument("--target")
+    p.add_argument("-k", type=int, default=6)
+    p.set_defaults(func=cmd_proposals)
 
     p = sub.add_parser("plan", help="assess a dataset before running (fast)")
     p.add_argument("data")

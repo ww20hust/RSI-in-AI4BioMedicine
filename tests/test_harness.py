@@ -165,3 +165,80 @@ def test_mcp_config_shape():
     cfg = skills.mcp_config("cursor")
     assert "mcpServers" in cfg
     assert cfg["mcpServers"]["rsi-bio"]["args"][-1] == "mcp"
+
+
+# ---------------------------------------------------------------- harness mode
+
+def test_eval_scores_a_candidate_and_returns_actionable_feedback(bbbp):
+    from rsi_bio.harness.eval_api import rsi_eval
+
+    ev = rsi_eval({}, data=bbbp)          # {} = the domain prior
+    assert ev["ok"] is True
+    assert 0.0 <= ev["score"] <= 1.0
+    assert ev["metric"] == "auc"
+    assert "feedback" in ev
+    assert len(ev["next_moves"]) >= 1
+    for m in ev["next_moves"]:
+        assert {"label", "why", "candidate"} <= set(m)
+
+
+def test_eval_is_fast_enough_to_iterate(bbbp):
+    from rsi_bio.harness.eval_api import rsi_eval
+
+    t0 = time.perf_counter()
+    rsi_eval({}, data=bbbp)
+    assert time.perf_counter() - t0 < 30, "eval must be interactive"
+
+
+def test_eval_rejects_bad_json_without_crashing(bbbp):
+    from rsi_bio.harness.eval_api import rsi_eval
+
+    ev = rsi_eval("{not json", data=bbbp)
+    assert ev["ok"] is False
+    assert "JSON" in ev["error"]
+
+
+def test_eval_explains_an_unexecutable_genome(bbbp):
+    from rsi_bio.harness.eval_api import rsi_eval
+
+    bad = {"model": "not_a_model",
+           "features": [{"block": "morgan", "params": {"radius": 2, "n_bits": 256}}]}
+    ev = rsi_eval(bad, data=bbbp)
+    assert ev["ok"] is False
+    assert "diagnosis" in ev["feedback"]
+
+
+def test_eval_output_is_bounded(bbbp):
+    from rsi_bio.harness.eval_api import rsi_eval
+
+    ev = rsi_eval({}, data=bbbp)
+    assert len(json.dumps(ev, default=str)) <= 6000
+
+
+def test_proposals_rank_the_obvious_moves(bbbp):
+    from rsi_bio.harness.eval_api import rsi_proposals
+
+    p = rsi_proposals(bbbp, k=4)
+    assert p["ok"] is True
+    scores = [x["score"] for x in p["proposals"]]
+    assert scores == sorted(scores, reverse=True), "proposals must be ranked"
+    assert p["baseline"] <= scores[0], "no proposal may score below the baseline"
+    assert all(x["axis"] for x in p["proposals"])
+
+
+def test_every_proposal_is_itself_evaluable(bbbp):
+    """A proposal that cannot be applied is worse than no proposal."""
+    from rsi_bio.harness.eval_api import rsi_eval, rsi_proposals
+
+    p = rsi_proposals(bbbp, k=2)
+    best = p["proposals"][0]
+    ev = rsi_eval(best["candidate"], data=bbbp)
+    assert ev["ok"] is True
+    assert abs(ev["score"] - best["score"]) < 1e-6, "scores must be reproducible"
+
+
+def test_mcp_exposes_harness_mode_tools():
+    r = handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+    names = {t["name"] for t in r["result"]["tools"]}
+    assert {"rsi_eval", "rsi_proposals"} <= names, \
+        "harness mode is the composable path; it must be reachable over MCP"

@@ -32,6 +32,43 @@ from typing import Any, Callable
 
 TOOLS: list[dict[str, Any]] = [
     {
+        "name": "rsi_eval",
+        "description": (
+            "Score ONE candidate genome on a dataset, in ~1 s. Use this to drive "
+            "self-improvement yourself: propose a candidate, score it, read the "
+            "feedback and next_moves, then propose the next one. No API key, no "
+            "background process. Returns {score, metric, delta_vs_baseline, "
+            "feedback, next_moves}. An empty candidate ({}) means the domain prior."),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "candidate": {"type": "object",
+                              "description": "genome dict; {} for the domain prior"},
+                "data": {"type": "string"},
+                "target": {"type": "string"},
+                "metric": {"type": "string"},
+                "split": {"type": "string"},
+            },
+            "required": ["data"],
+        },
+    },
+    {
+        "name": "rsi_proposals",
+        "description": (
+            "Score the single-axis variants an expert would try first and return "
+            "them ranked. A starting point that costs k evaluations; usually the "
+            "fastest way to begin."),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "data": {"type": "string"},
+                "target": {"type": "string"},
+                "k": {"type": "integer", "default": 6},
+            },
+            "required": ["data"],
+        },
+    },
+    {
         "name": "rsi_plan",
         "description": (
             "Assess a biomedical dataset before spending compute. Returns the "
@@ -104,7 +141,11 @@ TOOLS: list[dict[str, Any]] = [
 def _dispatch(name: str, args: dict[str, Any]) -> dict[str, Any]:
     from . import protocol
 
+    from . import eval_api
+
     table: dict[str, Callable[..., dict[str, Any]]] = {
+        "rsi_eval": eval_api.rsi_eval,
+        "rsi_proposals": eval_api.rsi_proposals,
         "rsi_plan": protocol.rsi_plan,
         "rsi_run": protocol.rsi_run,
         "rsi_status": protocol.rsi_status,
