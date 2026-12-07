@@ -268,13 +268,26 @@ def rsi_status(run_dir: str, settings: Settings | None = None) -> dict[str, Any]
     except json.JSONDecodeError:
         return {"state": "starting"}
     hist = d.get("history", [])
+    # The loop finishes before the audits run, and audits on real data take
+    # ~100 s.  Reporting "running" after the search has finished is misleading:
+    # an agent will keep polling without knowing the wait is post-processing.
+    log = p / "run.log"
+    auditing = False
+    if log.exists():
+        try:
+            auditing = "auditing the winner" in log.read_text()[-4000:]
+        except OSError:
+            auditing = False
     return {
-        "state": "running",
+        "state": "auditing" if auditing else "running",
         "generation": d.get("generation"),
         "best_objective": d.get("best_objective"),
         "incumbent": d.get("incumbent"),
         "elapsed_s": d.get("elapsed_s"),
         "last_events": hist[-3:],
+        "note": "loop finished; leakage and permutation audits are running "
+                "(~1-3 min on real data), then task_result.json is written."
+        if auditing else "",
     }
 
 

@@ -1,0 +1,1 @@
+{"pid": 84064, "run_dir": "runs/harness_e2e", "receipt": "runs/harness_e2e/task_result.json", "log": ".rsi/harness_e2e.log", "started": "2026-12-07T15:00:16Z", "argv": ["/Users/bdba/Desktop/cursor_project_ww/RSI in AI4BioMedicine/.venv/bin/python", "-m", "rsi_bio.cli", "task", "data/raw/BBBP.csv", "--generations", "8", "--run-dir", "runs/harness_e2e"]}

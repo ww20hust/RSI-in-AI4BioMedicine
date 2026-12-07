@@ -1,0 +1,110 @@
+[23:04:23] Explicit valence for atom # 1 N, 4, is greater than permitted
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] Explicit valence for atom # 6 N, 4, is greater than permitted
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] Explicit valence for atom # 6 N, 4, is greater than permitted
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] Explicit valence for atom # 11 N, 4, is greater than permitted
+[23:04:23] Explicit valence for atom # 12 N, 4, is greater than permitted
+[23:04:23] Explicit valence for atom # 5 N, 4, is greater than permitted
+[23:04:23] Explicit valence for atom # 5 N, 4, is greater than permitted
+[23:04:23] Explicit valence for atom # 5 N, 4, is greater than permitted
+[23:04:23] Explicit valence for atom # 5 N, 4, is greater than permitted
+[23:04:23] Explicit valence for atom # 5 N, 4, is greater than permitted
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] Explicit valence for atom # 5 N, 4, is greater than permitted
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+[23:04:23] WARNING: not removing hydrogen atom without neighbors
+task: BBBP  kind=molecular  classification  metric=auc  split=scaffold
+  · target inferred as 'p_np'
+  · task_type inferred as 'classification' (target has 2 distinct values)
+  · kind inferred as 'molecular' from column 'smiles' (SMILES syntax)
+  · metric inferred as 'auc' (prevalence 76.4%)
+  · split inferred as 'scaffold' (molecular task: random splits leak near-duplicate chemistry)
+  data: n=2050  split={'train': 1328, 'val': 309, 'test': 413}
+
+baseline seed[morgan+descriptors→logreg]  auc=0.8421
+==============================================================================
+RSI-Bio run  suite=task:BBBP  generations=8
+  tasks=['BBBP']
+  steering=['BBBP']  protected=['BBBP']
+  llm=none  archive=runs/harness_e2e
+==============================================================================
+
+[gen 0] seed seed[morgan+descriptors→logreg] objective=0.84209
+          BBBP                   0.84209
+  screening 10 single-axis variants (no gate; ranking only):
+    screen:model=hist_gradient_boosting 0.90537
+    screen:model=random_forest   0.89101
+    screen:model=gradient_boosting 0.88479
+  incumbent -> screen:model=hist_gradient_boosting (0.90537)
+[gen   1] reject  set_hyperparam   morgan2/2048+descriptors->knn_tanimoto*[morgan+descriptors→knn_tanimoto] obj=0.85133 (+0.00000)  regression on protected task BBBP (-0.0540)
+[gen   2] reject  drop_block       morgan2/2048+descriptors->hist_gradient_boosting-descriptors[morgan→hist_gradient_boosting] obj=0.83862 (+0.00000)  regression on protected task BBBP (-0.0668)
+[gen   3] reject  add_member       screen_mlp&extra_trees[morgan+descriptors→ensemble_rank] obj=0.87590 (+0.00000)  regression on protected task BBBP (-0.0295)
+[gen   4] reject  add_block        morgan2/2048+descriptors+charges->logreg+scaffold[morgan+descriptors+charges+scaffold→logreg] obj=0.84196 (+0.00000)  regression on protected task BBBP (-0.0634)
+[gen   5] reject  threshold_policy screen_atom_pair@cost[morgan+descriptors+atom_pair→logreg] obj=0.87106 (+0.00000)  regression on protected task BBBP (-0.0343)
+[gen   6] reject  add_member       screen_charges&hist_gradient_boosting[morgan+descriptors+charges→ensemble_rank] obj=0.89652 (-0.00885)  improvement -0.0089 below min_improvement 0.005
+[gen   7] reject  add_block        morgan2/2048+descriptors+charges->logreg+morgan[morgan+descriptors+charges+morgan→logreg] obj=0.85577 (+0.00000)  regression on protected task BBBP (-0.0496)
+[gen   8] reject  change_selector  morgan2/2048+descriptors+charges->logreg+scaffold~model[morgan+descriptors+charges+scaffold→logreg] obj=0.84063 (+0.00000)  regression on protected task BBBP (-0.0647)
+
+==============================================================================
+SUMMARY
+  nodes                  19
+  accepted               1
+  rejected               18
+  errors                 0
+  cells_occupied         13
+  best_objective         0.90537
+  best_node              n00003
+  seed_objective         0.84209
+  improvement            0.06328
+  total_wall_s           25.6
+  total_llm_calls        0
+==============================================================================
+
+auditing the winner…
+
+======================================================================
+  auc:  0.8421  →  0.9054  (+0.0633)
+  accepted 0 of 8 mutations
+  best genome: screen_hist_gradient_boosting[morgan+descriptors→hist_gradient_boosting]
+
+  VETOES:
+    ! identity probe AUC 0.76: identifiers partially encode the label. Headline performance must not be reported as mechanism.
+
+  report: runs/harness_e2e/TASK_REPORT.md
+======================================================================
