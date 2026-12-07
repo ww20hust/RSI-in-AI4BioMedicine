@@ -406,3 +406,41 @@ def test_ensemble_genome_never_uses_a_pseudo_model_as_estimator():
             continue
         assert m.child.model not in ("ensemble_mean", "ensemble_rank")
         assert m.child.base_model() in VALID_VALUES["model"]
+
+
+# --------------------------------------------------------------------------
+# End-to-end: a run must finish, not just start
+# --------------------------------------------------------------------------
+
+def test_run_task_rsi_completes_end_to_end_and_writes_a_receipt(tmp_path):
+    """Every other test exercises a piece. This one exercises the wiring.
+
+    A stale keyword argument in the audit step is invisible until a full run
+    reaches it: the search prints its summary, then dies, and nothing is
+    written. Nothing smaller than this test catches that class.
+    """
+    import json
+
+    from rsi_bio.core.task_rsi import run_task_rsi
+
+    rng = np.random.default_rng(7)
+    n = 300
+    x = rng.normal(size=n)
+    frame = {"x": x, "z": rng.normal(size=n),
+             "label": (x + rng.normal(0, 0.6, n) > 0).astype(int).tolist()}
+    import pandas as pd
+
+    p = tmp_path / "toy.csv"
+    pd.DataFrame(frame).to_csv(p, index=False)
+
+    out = run_task_rsi(p, target="label", generations=2,
+                       run_dir=tmp_path / "run", verbose=False)
+
+    assert (tmp_path / "run" / "TASK_REPORT.md").exists()
+    result = json.loads((tmp_path / "run" / "task_result.json").read_text())
+    assert result["best_genome"]
+    assert set(result["probes"]) >= {"tool_silence", "effective_n",
+                                     "label_restatement", "identity_blinding",
+                                     "perfect_score", "tier_drift"}
+    assert isinstance(result["blocked"], bool)
+    assert out.summary()["accepted"] >= 0

@@ -110,3 +110,25 @@ meaningless. `offline_core` was split accordingly.
 **A strong seed hides the loop.** Starting from `hist_gradient_boosting` gives
 every mutation a null result — an easy way to fake "the loop does not work".
 Seeds are linear baselines, deliberately.
+
+**A column next to the label can be the label.** `clinvar_variants.csv` carries
+`pathogenic` (the label) and `clinical_significance` (the text it was derived
+from, 4 levels, 100% pure). A random forest reads the second and scores a perfect
+AUC 1.0000 — which then becomes the best archive node, so every later generation
+descends from a model that read the answer off the sheet. No list of identifier
+names catches it: the leak is in a column nobody would call an identifier. See
+`label_restatement` in `rsi_bio/core/probes.py`.
+
+**A monitor that rewrites failure into 0.0 makes a crash look like a result.**
+`evaluate` and `TaskResult.primary` both turned NaN into 0.0. On a test slice
+with one class, AUC is NaN, so the run reported "AUC 0.0" — a *wrong number*
+that reads as a broken model rather than an undefined metric. Random splits are
+now stratified; both sites preserve NaN; `objective` propagates it; the archive
+skips non-finite objectives.
+
+**A stale keyword argument hides behind a long run.** `run_task_rsi` passed
+`seed=` to `run_all_probes` after that parameter was removed; the search ran for
+a minute, printed its summary, and raised `TypeError` *during the audit*, with no
+report written. The test suite exercised the pieces but never that call path.
+Any long function whose result is only checked at the end needs at least one test
+that runs it end to end on real data.

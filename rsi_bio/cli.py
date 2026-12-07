@@ -268,6 +268,13 @@ def cmd_task(args: argparse.Namespace) -> int:
     """Give it data + a task; it runs RSI and writes a receipt."""
     from .core.task_rsi import run_task_rsi
 
+    # The search can take minutes; without this a reader watching the terminal
+    # sees the progress lines and then nothing, with no hint that the run died
+    # after the loop.  (This is how a stale keyword argument in the audit step
+    # hid behind a silent exit for a whole session.)
+    import sys
+    sys.stdout.flush()
+
     r = run_task_rsi(
         args.data, target=args.target, generations=args.generations,
         run_dir=args.run_dir, seed=args.seed,

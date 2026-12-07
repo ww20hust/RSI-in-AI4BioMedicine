@@ -521,7 +521,8 @@ def run_task_rsi(task: Task | InferredTask | str | Path, *,
         Verdict(name=f"science_{i}", passed=False, severity="veto", statement=v)
         for i, v in enumerate(report.get("vetoes", []))
     ]
-    probe_out = run_all_probes(ds, best.genome, history=history, seed=seed,
+    probe_out = run_all_probes(ds, best.genome, history=history,
+                               score=float(best_pred.scores["primary"]),
                                extra=science_verdicts)
 
     vetoes = list(dict.fromkeys(probe_out["vetoes"]))

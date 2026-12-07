@@ -1,54 +1,55 @@
 {
   "summary": {
     "task": "clinvar_variants",
-    "kind": "peptide",
+    "kind": "protein",
     "task_type": "classification",
     "metric": "auc",
     "split": "cluster",
-    "seed_objective": 0.95875,
-    "best_objective": 0.97537,
-    "improvement": 0.01662,
-    "relative_improvement": 0.0173,
-    "generations": 15,
+    "seed_objective": 0.93503,
+    "best_objective": 0.94037,
+    "improvement": 0.00534,
+    "relative_improvement": 0.0057,
+    "generations": 20,
     "accepted": 0,
-    "best_genome": "screen_gradient_boosting[aa_composition+physchem_window\u2192gradient_boosting]",
+    "best_genome": "screen_gradient_boosting[aa_composition+kmer\u2192gradient_boosting]",
     "vetoes": [],
-    "elapsed_s": 26.8
+    "warnings": [],
+    "blocked": false,
+    "elapsed_s": 98.0
   },
   "inferred": {
     "task_id": "clinvar_variants",
-    "kind": "peptide",
+    "kind": "protein",
     "task_type": "classification",
     "target": "pathogenic",
     "metric": "auc",
     "split": "cluster",
     "smiles_col": "protein_change",
     "notes": [
+      "excluded 3 column(s) by request: clinical_significance, clinvar_id, title",
+      "target inferred as 'pathogenic' (exact column name match)",
       "task_type inferred as 'classification' (target has 2 distinct values)",
-      "kind inferred as 'peptide' from column 'protein_change'",
-      "metric inferred as 'auc' (prevalence 87.3%)",
-      "group column inferred as 'gene' (enables a group-disjoint split)",
-      "split inferred as 'cluster' on 'gene'"
+      "metric inferred as 'auc' (prevalence 87.3%)"
     ],
     "warnings": []
   },
   "baseline_scores": {
-    "auc": 0.95875,
-    "auprc": 0.99528,
-    "ef10": 1.08457,
-    "ef5": 1.08457,
-    "recall5": 0.05497,
-    "ece": 0.06381,
-    "primary": 0.95875
+    "auc": 0.93503,
+    "auprc": 0.98946,
+    "ef10": 1.16349,
+    "ef5": 1.16349,
+    "recall5": 0.05858,
+    "ece": 0.10252,
+    "primary": 0.93503
   },
   "best_scores": {
-    "auc": 0.97537,
-    "auprc": 0.99788,
-    "ef10": 1.08457,
-    "ef5": 1.08457,
-    "recall5": 0.05497,
-    "ece": 0.02121,
-    "primary": 0.97537
+    "auc": 0.94037,
+    "auprc": 0.98958,
+    "ef10": 1.16349,
+    "ef5": 1.16349,
+    "recall5": 0.05858,
+    "ece": 0.01816,
+    "primary": 0.94037
   },
   "best_genome": {
     "name": "screen_gradient_boosting",
@@ -59,9 +60,10 @@
         "weight": 1.0
       },
       {
-        "block": "physchem_window",
+        "block": "kmer",
         "params": {
-          "n_windows": 16
+          "k": 3,
+          "n_bits": 1024
         },
         "weight": 1.0
       }
@@ -87,7 +89,7 @@
       "report_calibration": true,
       "domain_prior": "auto"
     },
-    "notes": "domain prior: composition + hydropathy windows",
+    "notes": "domain prior: composition + 3-mer, linear baseline",
     "version": 3
   },
   "history": [
@@ -95,162 +97,268 @@
       "gen": 1,
       "op": "change_preproc",
       "accepted": false,
-      "delta": -0.00888,
-      "objective": 0.96649,
-      "reason": "improvement -0.0089 below min_improvement 0.005"
+      "delta": 0.0,
+      "objective": 0.88797,
+      "reason": "regression on protected task clinvar_variants (-0.0524)"
     },
     {
       "gen": 2,
       "op": "retune_block",
       "accepted": false,
-      "delta": 0.0,
-      "objective": 0.92912,
-      "reason": "regression on protected task clinvar_variants (-0.0462)"
+      "delta": -0.00404,
+      "objective": 0.93634,
+      "reason": "improvement -0.0040 below min_improvement 0.005"
     },
     {
       "gen": 3,
       "op": "add_member",
       "accepted": false,
-      "delta": -0.00037,
-      "objective": 0.975,
-      "reason": "improvement -0.0004 below min_improvement 0.005"
+      "delta": -0.00334,
+      "objective": 0.93703,
+      "reason": "improvement -0.0033 below min_improvement 0.005"
     },
     {
       "gen": 4,
-      "op": "add_block",
+      "op": "swap_model",
       "accepted": false,
-      "delta": -0.01662,
-      "objective": 0.95875,
-      "reason": "improvement -0.0166 below min_improvement 0.005"
+      "delta": -0.01687,
+      "objective": 0.92351,
+      "reason": "improvement -0.0169 below min_improvement 0.005"
     },
     {
       "gen": 5,
-      "op": "threshold_policy",
+      "op": "add_member",
       "accepted": false,
-      "delta": -0.01609,
-      "objective": 0.95928,
-      "reason": "improvement -0.0161 below min_improvement 0.005"
+      "delta": -0.0025,
+      "objective": 0.93787,
+      "reason": "improvement -0.0025 below min_improvement 0.005"
     },
     {
       "gen": 6,
-      "op": "add_member",
+      "op": "change_preproc",
       "accepted": false,
-      "delta": -0.00455,
-      "objective": 0.97082,
-      "reason": "improvement -0.0045 below min_improvement 0.005"
+      "delta": -0.00404,
+      "objective": 0.93634,
+      "reason": "improvement -0.0040 below min_improvement 0.005"
     },
     {
       "gen": 7,
-      "op": "add_block",
+      "op": "change_selector",
       "accepted": false,
-      "delta": -0.01506,
-      "objective": 0.96031,
-      "reason": "improvement -0.0151 below min_improvement 0.005"
+      "delta": -0.00404,
+      "objective": 0.93634,
+      "reason": "improvement -0.0040 below min_improvement 0.005"
     },
     {
       "gen": 8,
-      "op": "add_calibration",
+      "op": "add_block",
       "accepted": false,
-      "delta": -0.01509,
-      "objective": 0.96028,
-      "reason": "improvement -0.0151 below min_improvement 0.005"
+      "delta": -0.00087,
+      "objective": 0.9395,
+      "reason": "improvement -0.0009 below min_improvement 0.005"
     },
     {
       "gen": 9,
-      "op": "change_preproc",
+      "op": "change_selector",
       "accepted": false,
-      "delta": -0.00455,
-      "objective": 0.97082,
-      "reason": "improvement -0.0045 below min_improvement 0.005"
+      "delta": -0.00549,
+      "objective": 0.93488,
+      "reason": "improvement -0.0055 below min_improvement 0.005"
     },
     {
       "gen": 10,
-      "op": "drop_block",
+      "op": "swap_model",
       "accepted": false,
-      "delta": -0.0148,
-      "objective": 0.96057,
-      "reason": "improvement -0.0148 below min_improvement 0.005"
+      "delta": -0.01803,
+      "objective": 0.92234,
+      "reason": "improvement -0.0180 below min_improvement 0.005"
     },
     {
       "gen": 11,
-      "op": "drop_block",
+      "op": "add_block",
       "accepted": false,
-      "delta": -0.01673,
-      "objective": 0.95864,
-      "reason": "improvement -0.0167 below min_improvement 0.005"
+      "delta": -0.00221,
+      "objective": 0.93816,
+      "reason": "improvement -0.0022 below min_improvement 0.005"
     },
     {
       "gen": 12,
-      "op": "add_block",
+      "op": "swap_model",
       "accepted": false,
-      "delta": 0.0,
-      "objective": 0.92838,
-      "reason": "regression on protected task clinvar_variants (-0.0470)"
+      "delta": -0.00884,
+      "objective": 0.93153,
+      "reason": "improvement -0.0088 below min_improvement 0.005"
     },
     {
       "gen": 13,
-      "op": "swap_model",
+      "op": "change_selector",
       "accepted": false,
       "delta": 0.0,
-      "objective": 0.93969,
-      "reason": "regression on protected task clinvar_variants (-0.0357)"
+      "objective": 0.90277,
+      "reason": "regression on protected task clinvar_variants (-0.0376)"
     },
     {
       "gen": 14,
-      "op": "drop_block",
+      "op": "change_preproc",
       "accepted": false,
-      "delta": 0.0,
-      "objective": 0.74249,
-      "reason": "regression on protected task clinvar_variants (-0.2329)"
+      "delta": -0.0025,
+      "objective": 0.93787,
+      "reason": "improvement -0.0025 below min_improvement 0.005"
     },
     {
       "gen": 15,
+      "op": "add_calibration",
+      "accepted": false,
+      "delta": -0.00221,
+      "objective": 0.93816,
+      "reason": "improvement -0.0022 below min_improvement 0.005"
+    },
+    {
+      "gen": 16,
       "op": "add_member",
       "accepted": false,
-      "delta": 0.0,
-      "objective": 0.95502,
-      "reason": "regression on protected task clinvar_variants (-0.0203)"
+      "delta": 0.0003,
+      "objective": 0.94067,
+      "reason": "improvement +0.0003 below min_improvement 0.005"
+    },
+    {
+      "gen": 17,
+      "op": "swap_model",
+      "accepted": false,
+      "delta": -0.00286,
+      "objective": 0.93752,
+      "reason": "improvement -0.0029 below min_improvement 0.005"
+    },
+    {
+      "gen": 18,
+      "op": "swap_model",
+      "accepted": false,
+      "delta": -0.00288,
+      "objective": 0.93749,
+      "reason": "improvement -0.0029 below min_improvement 0.005"
+    },
+    {
+      "gen": 19,
+      "op": "change_preproc",
+      "accepted": false,
+      "delta": -0.0025,
+      "objective": 0.93787,
+      "reason": "improvement -0.0025 below min_improvement 0.005"
+    },
+    {
+      "gen": 20,
+      "op": "swap_model",
+      "accepted": false,
+      "delta": -0.00338,
+      "objective": 0.93699,
+      "reason": "improvement -0.0034 below min_improvement 0.005"
     }
   ],
   "audits": {
     "identity_probe": {
       "columns": [
-        "clinvar_id",
         "gene"
       ],
-      "auc_from_identity_only": 0.549,
+      "auc_from_identity_only": 0.6331,
       "meaning": "A high value means the label is partly encoded in the identifiers; the headline score is inflated."
     },
     "permutation_probe": {
-      "observed": 0.9754,
-      "permuted_mean": 0.4882,
-      "permuted_max": 0.5692,
-      "chance_level": 0.4882,
+      "observed": 0.9404,
+      "permuted_mean": 0.488,
+      "permuted_max": 0.5412,
+      "chance_level": 0.488,
       "verdict": "pipeline respects the null"
     }
   },
   "vetoes": [],
+  "warnings": [],
+  "blocked": false,
+  "probes": {
+    "tool_silence": {
+      "name": "tool_silence",
+      "passed": true,
+      "severity": "veto",
+      "statement": "every declared tool returned every promised field on both a representative and a degenerate input",
+      "measurement": {
+        "tool_calls_checked": 10,
+        "n_tools": 5,
+        "silent_failures": {}
+      }
+    },
+    "effective_n": {
+      "name": "effective_n",
+      "passed": true,
+      "severity": "warn",
+      "statement": "the test set carries 854 rows (120 minority): adequate for comparisons down to ~0.025 auc.",
+      "measurement": {
+        "n_test": 854,
+        "minority_class_test": 120,
+        "required_total": 60,
+        "required_minority": 20,
+        "min_detectable_effect": 0.0251
+      }
+    },
+    "label_restatement": {
+      "name": "label_restatement",
+      "passed": true,
+      "severity": "warn",
+      "statement": "no low-cardinality column restates the label: the target is not re-encoded in a feature column.",
+      "measurement": {
+        "columns_checked": 2
+      }
+    },
+    "identity_blinding": {
+      "name": "identity_blinding",
+      "passed": true,
+      "severity": "warn",
+      "statement": "the genome featurises aa_composition, kmer, not the identifier column, so identity leakage is structurally excluded for this candidate. (A future `tabular` genome on this task would be re-tested.)",
+      "measurement": {
+        "applicable": false,
+        "feature_blocks": "aa_composition, kmer"
+      }
+    },
+    "perfect_score": {
+      "name": "perfect_score",
+      "passed": true,
+      "severity": "warn",
+      "statement": "auc=0.9404: plausible for noisy real labels.",
+      "measurement": {
+        "score": 0.9404,
+        "n_test": 854,
+        "ceiling": 0.999
+      }
+    },
+    "tier_drift": {
+      "name": "tier_drift",
+      "passed": true,
+      "severity": "warn",
+      "statement": "no change was accepted, so there is no composition to report.",
+      "measurement": {
+        "n_accepted": 0
+      }
+    }
+  },
   "archive": {
-    "nodes": 25,
+    "nodes": 31,
     "accepted": 1,
-    "rejected": 24,
+    "rejected": 30,
     "errors": 0,
-    "cells_occupied": 17,
-    "best_objective": 0.97537,
-    "best_node": "n00003",
-    "seed_objective": 0.95875,
-    "improvement": 0.01662,
-    "total_wall_s": 4.7,
+    "cells_occupied": 16,
+    "best_objective": 0.94037,
+    "best_node": "n00004",
+    "seed_objective": 0.93503,
+    "improvement": 0.00534,
+    "total_wall_s": 8.7,
     "total_llm_calls": 0
   },
   "permutation_probe": {
-    "n_evaluated": 16,
-    "n_screened": 9,
+    "n_evaluated": 21,
+    "n_screened": 10,
     "n_accepted": 1,
-    "acceptance_rate": 0.0625,
-    "mean_candidate_delta": -0.01754,
-    "median_candidate_delta": -0.00037,
-    "frac_positive": 0.2,
+    "acceptance_rate": 0.0476,
+    "mean_candidate_delta": 0.00101,
+    "median_candidate_delta": 0.0,
+    "frac_positive": 0.4,
     "note": "under a true null, frac_positive should be ~0.5"
   }
 }

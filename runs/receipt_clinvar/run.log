@@ -38,3 +38,290 @@ SUMMARY
   total_wall_s           4.7
   total_llm_calls        0
 ==============================================================================
+==============================================================================
+RSI-Bio run  suite=task:clinvar_variants  generations=20
+  tasks=['clinvar_variants']
+  steering=['clinvar_variants']  protected=['clinvar_variants']
+  llm=none  archive=runs/receipt_clinvar
+==============================================================================
+
+[gen 0] seed seed[aa_composition+kmer→ridge] objective=0.93503
+          clinvar_variants       0.93503
+  screening 10 single-axis variants (no gate; ranking only):
+    screen:model=gradient_boosting 0.94037
+    screen:model=hist_gradient_boosting 0.93808
+    screen:model=logreg          0.93547
+  incumbent -> screen:model=gradient_boosting (0.94037)
+[gen   1] reject  change_preproc   screen_knn_tanimoto%sel[aa_composition+kmer→knn_tanimoto] obj=0.88797 (+0.00000)  regression on protected task clinvar_variants (-0.0524)
+[gen   2] reject  retune_block     aa_composition+kmer3->gradient_boosting~kmer[aa_composition+kmer→gradient_boosting] obj=0.93634 (-0.00404)  improvement -0.0040 below min_improvement 0.005
+[gen   3] reject  add_member       screen_random_forest&extra_trees[aa_composition+kmer→ensemble_mean] obj=0.93703 (-0.00334)  improvement -0.0033 below min_improvement 0.005
+[gen   4] reject  swap_model       aa_composition+kmer3->svm_rbf[aa_composition+kmer→svm_rbf] obj=0.92351 (-0.01687)  improvement -0.0169 below min_improvement 0.005
+[gen   5] reject  add_member       screen_kmer&hist_gradient_boosting[aa_composition+kmer+kmer→ensemble_rank] obj=0.93787 (-0.00250)  improvement -0.0025 below min_improvement 0.005
+[gen   6] reject  change_preproc   aa_composition+kmer3->gradient_boosting~kmer%imp[aa_composition+kmer→gradient_boosting] obj=0.93634 (-0.00404)  improvement -0.0040 below min_improvement 0.005
+[gen   7] reject  change_selector  aa_composition+kmer3->gradient_boosting~kmer~model[aa_composition+kmer→gradient_boosting] obj=0.93634 (-0.00404)  improvement -0.0040 below min_improvement 0.005
+[gen   8] reject  add_block        aa_composition+kmer3->gradient_boosting+kmer[aa_composition+kmer+kmer→gradient_boosting] obj=0.93950 (-0.00087)  improvement -0.0009 below min_improvement 0.005
+[gen   9] reject  change_selector  screen_kmer~variance[aa_composition+kmer+kmer→ridge] obj=0.93488 (-0.00549)  improvement -0.0055 below min_improvement 0.005
+[gen  10] reject  swap_model       aa_composition+kmer3->mlp[aa_composition+kmer→mlp] obj=0.92234 (-0.01803)  improvement -0.0180 below min_improvement 0.005
+[gen  11] reject  add_block        aa_composition+kmer4->gradient_boosting+physchem_window[aa_composition+kmer+physchem_window→gradient_boosting] obj=0.93816 (-0.00221)  improvement -0.0022 below min_improvement 0.005
+[gen  12] reject  swap_model       aa_composition+kmer3+kmer4->random_forest[aa_composition+kmer+kmer→random_forest] obj=0.93153 (-0.00884)  improvement -0.0088 below min_improvement 0.005
+[gen  13] reject  change_selector  screen_knn_tanimoto~variance[aa_composition+kmer→knn_tanimoto] obj=0.90277 (+0.00000)  regression on protected task clinvar_variants (-0.0376)
+[gen  14] reject  change_preproc   screen_kmer&hist_gradient_boosting%sca[aa_composition+kmer+kmer→ensemble_rank] obj=0.93787 (-0.00250)  improvement -0.0025 below min_improvement 0.005
+[gen  15] reject  add_calibration  aa_composition+kmer4->gradient_boosting+physchem_window|platt[aa_composition+kmer+physchem_window→gradient_boosting] obj=0.93816 (-0.00221)  improvement -0.0022 below min_improvement 0.005
+[gen  16] reject  add_member       aa_composition+kmer3->gradient_boosting~kmer&hist_gradient_boosting[aa_composition+kmer→ensemble_mean] obj=0.94067 (+0.00030)  improvement +0.0003 below min_improvement 0.005
+[gen  17] reject  swap_model       aa_composition+kmer3->hist_gradient_boosting[aa_composition+kmer→hist_gradient_boosting] obj=0.93752 (-0.00286)  improvement -0.0029 below min_improvement 0.005
+[gen  18] reject  swap_model       aa_composition+kmer3+kmer4->ridge[aa_composition+kmer+kmer→ridge] obj=0.93749 (-0.00288)  improvement -0.0029 below min_improvement 0.005
+[gen  19] reject  change_preproc   screen_kmer&hist_gradient_boosting%imp[aa_composition+kmer+kmer→ensemble_rank] obj=0.93787 (-0.00250)  improvement -0.0025 below min_improvement 0.005
+[gen  20] reject  swap_model       aa_composition+kmer3+kmer4->extra_trees[aa_composition+kmer+kmer→extra_trees] obj=0.93699 (-0.00338)  improvement -0.0034 below min_improvement 0.005
+
+==============================================================================
+SUMMARY
+  nodes                  31
+  accepted               1
+  rejected               30
+  errors                 0
+  cells_occupied         16
+  best_objective         0.94037
+  best_node              n00004
+  seed_objective         0.93503
+  improvement            0.00534
+  total_wall_s           9.3
+  total_llm_calls        0
+==============================================================================
+==============================================================================
+RSI-Bio run  suite=task:clinvar_variants  generations=20
+  tasks=['clinvar_variants']
+  steering=['clinvar_variants']  protected=['clinvar_variants']
+  llm=none  archive=runs/receipt_clinvar
+==============================================================================
+
+[gen 0] seed seed[aa_composition+kmer→ridge] objective=0.93503
+          clinvar_variants       0.93503
+  screening 10 single-axis variants (no gate; ranking only):
+    screen:model=gradient_boosting 0.94037
+    screen:model=hist_gradient_boosting 0.93808
+    screen:model=logreg          0.93547
+  incumbent -> screen:model=gradient_boosting (0.94037)
+[gen   1] reject  change_preproc   screen_knn_tanimoto%sel[aa_composition+kmer→knn_tanimoto] obj=0.88797 (+0.00000)  regression on protected task clinvar_variants (-0.0524)
+[gen   2] reject  retune_block     aa_composition+kmer3->gradient_boosting~kmer[aa_composition+kmer→gradient_boosting] obj=0.93634 (-0.00404)  improvement -0.0040 below min_improvement 0.005
+[gen   3] reject  add_member       screen_random_forest&extra_trees[aa_composition+kmer→ensemble_mean] obj=0.93703 (-0.00334)  improvement -0.0033 below min_improvement 0.005
+[gen   4] reject  swap_model       aa_composition+kmer3->svm_rbf[aa_composition+kmer→svm_rbf] obj=0.92351 (-0.01687)  improvement -0.0169 below min_improvement 0.005
+[gen   5] reject  add_member       screen_kmer&hist_gradient_boosting[aa_composition+kmer+kmer→ensemble_rank] obj=0.93787 (-0.00250)  improvement -0.0025 below min_improvement 0.005
+[gen   6] reject  change_preproc   aa_composition+kmer3->gradient_boosting~kmer%imp[aa_composition+kmer→gradient_boosting] obj=0.93634 (-0.00404)  improvement -0.0040 below min_improvement 0.005
+[gen   7] reject  change_selector  aa_composition+kmer3->gradient_boosting~kmer~model[aa_composition+kmer→gradient_boosting] obj=0.93634 (-0.00404)  improvement -0.0040 below min_improvement 0.005
+[gen   8] reject  add_block        aa_composition+kmer3->gradient_boosting+kmer[aa_composition+kmer+kmer→gradient_boosting] obj=0.93950 (-0.00087)  improvement -0.0009 below min_improvement 0.005
+[gen   9] reject  change_selector  screen_kmer~variance[aa_composition+kmer+kmer→ridge] obj=0.93488 (-0.00549)  improvement -0.0055 below min_improvement 0.005
+[gen  10] reject  swap_model       aa_composition+kmer3->mlp[aa_composition+kmer→mlp] obj=0.92234 (-0.01803)  improvement -0.0180 below min_improvement 0.005
+[gen  11] reject  add_block        aa_composition+kmer4->gradient_boosting+physchem_window[aa_composition+kmer+physchem_window→gradient_boosting] obj=0.93816 (-0.00221)  improvement -0.0022 below min_improvement 0.005
+[gen  12] reject  swap_model       aa_composition+kmer3+kmer4->random_forest[aa_composition+kmer+kmer→random_forest] obj=0.93153 (-0.00884)  improvement -0.0088 below min_improvement 0.005
+[gen  13] reject  change_selector  screen_knn_tanimoto~variance[aa_composition+kmer→knn_tanimoto] obj=0.90277 (+0.00000)  regression on protected task clinvar_variants (-0.0376)
+[gen  14] reject  change_preproc   screen_kmer&hist_gradient_boosting%sca[aa_composition+kmer+kmer→ensemble_rank] obj=0.93787 (-0.00250)  improvement -0.0025 below min_improvement 0.005
+[gen  15] reject  add_calibration  aa_composition+kmer4->gradient_boosting+physchem_window|platt[aa_composition+kmer+physchem_window→gradient_boosting] obj=0.93816 (-0.00221)  improvement -0.0022 below min_improvement 0.005
+[gen  16] reject  add_member       aa_composition+kmer3->gradient_boosting~kmer&hist_gradient_boosting[aa_composition+kmer→ensemble_mean] obj=0.94067 (+0.00030)  improvement +0.0003 below min_improvement 0.005
+[gen  17] reject  swap_model       aa_composition+kmer3->hist_gradient_boosting[aa_composition+kmer→hist_gradient_boosting] obj=0.93752 (-0.00286)  improvement -0.0029 below min_improvement 0.005
+[gen  18] reject  swap_model       aa_composition+kmer3+kmer4->ridge[aa_composition+kmer+kmer→ridge] obj=0.93749 (-0.00288)  improvement -0.0029 below min_improvement 0.005
+[gen  19] reject  change_preproc   screen_kmer&hist_gradient_boosting%imp[aa_composition+kmer+kmer→ensemble_rank] obj=0.93787 (-0.00250)  improvement -0.0025 below min_improvement 0.005
+[gen  20] reject  swap_model       aa_composition+kmer3+kmer4->extra_trees[aa_composition+kmer+kmer→extra_trees] obj=0.93699 (-0.00338)  improvement -0.0034 below min_improvement 0.005
+
+==============================================================================
+SUMMARY
+  nodes                  31
+  accepted               1
+  rejected               30
+  errors                 0
+  cells_occupied         16
+  best_objective         0.94037
+  best_node              n00004
+  seed_objective         0.93503
+  improvement            0.00534
+  total_wall_s           8.9
+  total_llm_calls        0
+==============================================================================
+==============================================================================
+RSI-Bio run  suite=task:clinvar_variants  generations=20
+  tasks=['clinvar_variants']
+  steering=['clinvar_variants']  protected=['clinvar_variants']
+  llm=none  archive=runs/receipt_clinvar
+==============================================================================
+
+[gen 0] seed seed[aa_composition+kmer→ridge] objective=0.93503
+          clinvar_variants       0.93503
+  screening 10 single-axis variants (no gate; ranking only):
+    screen:model=gradient_boosting 0.94037
+    screen:model=hist_gradient_boosting 0.93808
+    screen:model=logreg          0.93547
+  incumbent -> screen:model=gradient_boosting (0.94037)
+[gen   1] reject  change_preproc   screen_knn_tanimoto%sel[aa_composition+kmer→knn_tanimoto] obj=0.88797 (+0.00000)  regression on protected task clinvar_variants (-0.0524)
+[gen   2] reject  retune_block     aa_composition+kmer3->gradient_boosting~kmer[aa_composition+kmer→gradient_boosting] obj=0.93634 (-0.00404)  improvement -0.0040 below min_improvement 0.005
+[gen   3] reject  add_member       screen_random_forest&extra_trees[aa_composition+kmer→ensemble_mean] obj=0.93703 (-0.00334)  improvement -0.0033 below min_improvement 0.005
+[gen   4] reject  swap_model       aa_composition+kmer3->svm_rbf[aa_composition+kmer→svm_rbf] obj=0.92351 (-0.01687)  improvement -0.0169 below min_improvement 0.005
+[gen   5] reject  add_member       screen_kmer&hist_gradient_boosting[aa_composition+kmer+kmer→ensemble_rank] obj=0.93787 (-0.00250)  improvement -0.0025 below min_improvement 0.005
+[gen   6] reject  change_preproc   aa_composition+kmer3->gradient_boosting~kmer%imp[aa_composition+kmer→gradient_boosting] obj=0.93634 (-0.00404)  improvement -0.0040 below min_improvement 0.005
+[gen   7] reject  change_selector  aa_composition+kmer3->gradient_boosting~kmer~model[aa_composition+kmer→gradient_boosting] obj=0.93634 (-0.00404)  improvement -0.0040 below min_improvement 0.005
+[gen   8] reject  add_block        aa_composition+kmer3->gradient_boosting+kmer[aa_composition+kmer+kmer→gradient_boosting] obj=0.93950 (-0.00087)  improvement -0.0009 below min_improvement 0.005
+[gen   9] reject  change_selector  screen_kmer~variance[aa_composition+kmer+kmer→ridge] obj=0.93488 (-0.00549)  improvement -0.0055 below min_improvement 0.005
+[gen  10] reject  swap_model       aa_composition+kmer3->mlp[aa_composition+kmer→mlp] obj=0.92234 (-0.01803)  improvement -0.0180 below min_improvement 0.005
+[gen  11] reject  add_block        aa_composition+kmer4->gradient_boosting+physchem_window[aa_composition+kmer+physchem_window→gradient_boosting] obj=0.93816 (-0.00221)  improvement -0.0022 below min_improvement 0.005
+[gen  12] reject  swap_model       aa_composition+kmer3+kmer4->random_forest[aa_composition+kmer+kmer→random_forest] obj=0.93153 (-0.00884)  improvement -0.0088 below min_improvement 0.005
+[gen  13] reject  change_selector  screen_knn_tanimoto~variance[aa_composition+kmer→knn_tanimoto] obj=0.90277 (+0.00000)  regression on protected task clinvar_variants (-0.0376)
+[gen  14] reject  change_preproc   screen_kmer&hist_gradient_boosting%sca[aa_composition+kmer+kmer→ensemble_rank] obj=0.93787 (-0.00250)  improvement -0.0025 below min_improvement 0.005
+[gen  15] reject  add_calibration  aa_composition+kmer4->gradient_boosting+physchem_window|platt[aa_composition+kmer+physchem_window→gradient_boosting] obj=0.93816 (-0.00221)  improvement -0.0022 below min_improvement 0.005
+[gen  16] reject  add_member       aa_composition+kmer3->gradient_boosting~kmer&hist_gradient_boosting[aa_composition+kmer→ensemble_mean] obj=0.94067 (+0.00030)  improvement +0.0003 below min_improvement 0.005
+[gen  17] reject  swap_model       aa_composition+kmer3->hist_gradient_boosting[aa_composition+kmer→hist_gradient_boosting] obj=0.93752 (-0.00286)  improvement -0.0029 below min_improvement 0.005
+[gen  18] reject  swap_model       aa_composition+kmer3+kmer4->ridge[aa_composition+kmer+kmer→ridge] obj=0.93749 (-0.00288)  improvement -0.0029 below min_improvement 0.005
+[gen  19] reject  change_preproc   screen_kmer&hist_gradient_boosting%imp[aa_composition+kmer+kmer→ensemble_rank] obj=0.93787 (-0.00250)  improvement -0.0025 below min_improvement 0.005
+[gen  20] reject  swap_model       aa_composition+kmer3+kmer4->extra_trees[aa_composition+kmer+kmer→extra_trees] obj=0.93699 (-0.00338)  improvement -0.0034 below min_improvement 0.005
+
+==============================================================================
+SUMMARY
+  nodes                  31
+  accepted               1
+  rejected               30
+  errors                 0
+  cells_occupied         16
+  best_objective         0.94037
+  best_node              n00004
+  seed_objective         0.93503
+  improvement            0.00534
+  total_wall_s           8.9
+  total_llm_calls        0
+==============================================================================
+==============================================================================
+RSI-Bio run  suite=task:clinvar_variants  generations=4
+  tasks=['clinvar_variants']
+  steering=['clinvar_variants']  protected=['clinvar_variants']
+  llm=none  archive=runs/receipt_clinvar
+==============================================================================
+
+[gen 0] seed seed[aa_composition+kmer→ridge] objective=0.93503
+          clinvar_variants       0.93503
+  screening 10 single-axis variants (no gate; ranking only):
+    screen:model=gradient_boosting 0.94037
+    screen:model=hist_gradient_boosting 0.93808
+    screen:model=logreg          0.93547
+  incumbent -> screen:model=gradient_boosting (0.94037)
+[gen   1] reject  change_preproc   screen_knn_tanimoto%sel[aa_composition+kmer→knn_tanimoto] obj=0.88797 (+0.00000)  regression on protected task clinvar_variants (-0.0524)
+[gen   2] reject  retune_block     aa_composition+kmer3->gradient_boosting~kmer[aa_composition+kmer→gradient_boosting] obj=0.93634 (-0.00404)  improvement -0.0040 below min_improvement 0.005
+[gen   3] reject  add_member       screen_random_forest&extra_trees[aa_composition+kmer→ensemble_mean] obj=0.93703 (-0.00334)  improvement -0.0033 below min_improvement 0.005
+[gen   4] reject  swap_model       aa_composition+kmer3->svm_rbf[aa_composition+kmer→svm_rbf] obj=0.92351 (-0.01687)  improvement -0.0169 below min_improvement 0.005
+
+==============================================================================
+SUMMARY
+  nodes                  15
+  accepted               1
+  rejected               14
+  errors                 0
+  cells_occupied         10
+  best_objective         0.94037
+  best_node              n00004
+  seed_objective         0.93503
+  improvement            0.00534
+  total_wall_s           8.7
+  total_llm_calls        0
+==============================================================================
+==============================================================================
+RSI-Bio run  suite=task:clinvar_variants  generations=2
+  tasks=['clinvar_variants']
+  steering=['clinvar_variants']  protected=['clinvar_variants']
+  llm=none  archive=runs/receipt_clinvar
+==============================================================================
+
+[gen 0] seed seed[aa_composition+kmer→ridge] objective=0.93503
+          clinvar_variants       0.93503
+  screening 10 single-axis variants (no gate; ranking only):
+    screen:model=gradient_boosting 0.94037
+    screen:model=hist_gradient_boosting 0.93808
+    screen:model=logreg          0.93547
+  incumbent -> screen:model=gradient_boosting (0.94037)
+[gen   1] reject  change_preproc   screen_knn_tanimoto%sel[aa_composition+kmer→knn_tanimoto] obj=0.88797 (+0.00000)  regression on protected task clinvar_variants (-0.0524)
+[gen   2] reject  retune_block     aa_composition+kmer3->gradient_boosting~kmer[aa_composition+kmer→gradient_boosting] obj=0.93634 (-0.00404)  improvement -0.0040 below min_improvement 0.005
+
+==============================================================================
+SUMMARY
+  nodes                  13
+  accepted               1
+  rejected               12
+  errors                 0
+  cells_occupied         9
+  best_objective         0.94037
+  best_node              n00004
+  seed_objective         0.93503
+  improvement            0.00534
+  total_wall_s           8.8
+  total_llm_calls        0
+==============================================================================
+==============================================================================
+RSI-Bio run  suite=task:clinvar_variants  generations=2
+  tasks=['clinvar_variants']
+  steering=['clinvar_variants']  protected=['clinvar_variants']
+  llm=none  archive=runs/receipt_clinvar
+==============================================================================
+
+[gen 0] seed seed[aa_composition+kmer→ridge] objective=0.93503
+          clinvar_variants       0.93503
+  screening 10 single-axis variants (no gate; ranking only):
+    screen:model=gradient_boosting 0.94037
+    screen:model=hist_gradient_boosting 0.93808
+    screen:model=logreg          0.93547
+  incumbent -> screen:model=gradient_boosting (0.94037)
+[gen   1] reject  change_preproc   screen_knn_tanimoto%sel[aa_composition+kmer→knn_tanimoto] obj=0.88797 (+0.00000)  regression on protected task clinvar_variants (-0.0524)
+[gen   2] reject  retune_block     aa_composition+kmer3->gradient_boosting~kmer[aa_composition+kmer→gradient_boosting] obj=0.93634 (-0.00404)  improvement -0.0040 below min_improvement 0.005
+
+==============================================================================
+SUMMARY
+  nodes                  13
+  accepted               1
+  rejected               12
+  errors                 0
+  cells_occupied         9
+  best_objective         0.94037
+  best_node              n00004
+  seed_objective         0.93503
+  improvement            0.00534
+  total_wall_s           8.7
+  total_llm_calls        0
+==============================================================================
+==============================================================================
+RSI-Bio run  suite=task:clinvar_variants  generations=20
+  tasks=['clinvar_variants']
+  steering=['clinvar_variants']  protected=['clinvar_variants']
+  llm=none  archive=runs/receipt_clinvar
+==============================================================================
+
+[gen 0] seed seed[aa_composition+kmer→ridge] objective=0.93503
+          clinvar_variants       0.93503
+  incumbent -> screen:model=gradient_boosting (0.94037)
+[gen   1] reject  change_preproc   screen_knn_tanimoto%sel[aa_composition+kmer→knn_tanimoto] obj=0.88797 (+0.00000)  regression on protected task clinvar_variants (-0.0524)
+[gen   2] reject  retune_block     aa_composition+kmer3->gradient_boosting~kmer[aa_composition+kmer→gradient_boosting] obj=0.93634 (-0.00404)  improvement -0.0040 below min_improvement 0.005
+[gen   3] reject  add_member       screen_random_forest&extra_trees[aa_composition+kmer→ensemble_mean] obj=0.93703 (-0.00334)  improvement -0.0033 below min_improvement 0.005
+[gen   4] reject  swap_model       aa_composition+kmer3->svm_rbf[aa_composition+kmer→svm_rbf] obj=0.92351 (-0.01687)  improvement -0.0169 below min_improvement 0.005
+[gen   5] reject  add_member       screen_kmer&hist_gradient_boosting[aa_composition+kmer+kmer→ensemble_rank] obj=0.93787 (-0.00250)  improvement -0.0025 below min_improvement 0.005
+[gen   6] reject  change_preproc   aa_composition+kmer3->gradient_boosting~kmer%imp[aa_composition+kmer→gradient_boosting] obj=0.93634 (-0.00404)  improvement -0.0040 below min_improvement 0.005
+[gen   7] reject  change_selector  aa_composition+kmer3->gradient_boosting~kmer~model[aa_composition+kmer→gradient_boosting] obj=0.93634 (-0.00404)  improvement -0.0040 below min_improvement 0.005
+[gen   8] reject  add_block        aa_composition+kmer3->gradient_boosting+kmer[aa_composition+kmer+kmer→gradient_boosting] obj=0.93950 (-0.00087)  improvement -0.0009 below min_improvement 0.005
+[gen   9] reject  change_selector  screen_kmer~variance[aa_composition+kmer+kmer→ridge] obj=0.93488 (-0.00549)  improvement -0.0055 below min_improvement 0.005
+[gen  10] reject  swap_model       aa_composition+kmer3->mlp[aa_composition+kmer→mlp] obj=0.92234 (-0.01803)  improvement -0.0180 below min_improvement 0.005
+[gen  11] reject  add_block        aa_composition+kmer4->gradient_boosting+physchem_window[aa_composition+kmer+physchem_window→gradient_boosting] obj=0.93816 (-0.00221)  improvement -0.0022 below min_improvement 0.005
+[gen  12] reject  swap_model       aa_composition+kmer3+kmer4->random_forest[aa_composition+kmer+kmer→random_forest] obj=0.93153 (-0.00884)  improvement -0.0088 below min_improvement 0.005
+[gen  13] reject  change_selector  screen_knn_tanimoto~variance[aa_composition+kmer→knn_tanimoto] obj=0.90277 (+0.00000)  regression on protected task clinvar_variants (-0.0376)
+[gen  14] reject  change_preproc   screen_kmer&hist_gradient_boosting%sca[aa_composition+kmer+kmer→ensemble_rank] obj=0.93787 (-0.00250)  improvement -0.0025 below min_improvement 0.005
+[gen  15] reject  add_calibration  aa_composition+kmer4->gradient_boosting+physchem_window|platt[aa_composition+kmer+physchem_window→gradient_boosting] obj=0.93816 (-0.00221)  improvement -0.0022 below min_improvement 0.005
+[gen  16] reject  add_member       aa_composition+kmer3->gradient_boosting~kmer&hist_gradient_boosting[aa_composition+kmer→ensemble_mean] obj=0.94067 (+0.00030)  improvement +0.0003 below min_improvement 0.005
+[gen  17] reject  swap_model       aa_composition+kmer3->hist_gradient_boosting[aa_composition+kmer→hist_gradient_boosting] obj=0.93752 (-0.00286)  improvement -0.0029 below min_improvement 0.005
+[gen  18] reject  swap_model       aa_composition+kmer3+kmer4->ridge[aa_composition+kmer+kmer→ridge] obj=0.93749 (-0.00288)  improvement -0.0029 below min_improvement 0.005
+[gen  19] reject  change_preproc   screen_kmer&hist_gradient_boosting%imp[aa_composition+kmer+kmer→ensemble_rank] obj=0.93787 (-0.00250)  improvement -0.0025 below min_improvement 0.005
+[gen  20] reject  swap_model       aa_composition+kmer3+kmer4->extra_trees[aa_composition+kmer+kmer→extra_trees] obj=0.93699 (-0.00338)  improvement -0.0034 below min_improvement 0.005
+
+==============================================================================
+SUMMARY
+  nodes                  31
+  accepted               1
+  rejected               30
+  errors                 0
+  cells_occupied         16
+  best_objective         0.94037
+  best_node              n00004
+  seed_objective         0.93503
+  improvement            0.00534
+  total_wall_s           8.7
+  total_llm_calls        0
+==============================================================================

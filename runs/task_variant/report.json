@@ -1,25 +1,25 @@
 {
   "summary": {
-    "nodes": 22,
+    "nodes": 31,
     "accepted": 1,
-    "rejected": 21,
+    "rejected": 30,
     "errors": 0,
-    "cells_occupied": 11,
-    "best_objective": 0.97537,
-    "best_node": "n00003",
-    "seed_objective": 0.95875,
-    "improvement": 0.01662,
-    "total_wall_s": 4.6,
+    "cells_occupied": 16,
+    "best_objective": 0.94037,
+    "best_node": "n00004",
+    "seed_objective": 0.93503,
+    "improvement": 0.00534,
+    "total_wall_s": 8.7,
     "total_llm_calls": 0
   },
   "top": [
     {
       "node": "n00000",
       "gen": 0,
-      "objective": 0.95875,
-      "genome": "seed[aa_composition+physchem_window\u2192random_forest]",
-      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=3|n_blocks=2|width_bucket=0",
-      "descendants": 21,
+      "objective": 0.93503,
+      "genome": "seed[aa_composition+kmer\u2192ridge]",
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=2|width_bucket=2",
+      "descendants": 30,
       "mutation": "seed"
     }
   ],
@@ -32,9 +32,10 @@
         "weight": 1.0
       },
       {
-        "block": "physchem_window",
+        "block": "kmer",
         "params": {
-          "n_windows": 16
+          "k": 3,
+          "n_bits": 1024
         },
         "weight": 1.0
       }
@@ -60,99 +61,129 @@
       "report_calibration": true,
       "domain_prior": "auto"
     },
-    "notes": "domain prior: composition + hydropathy windows",
+    "notes": "domain prior: composition + 3-mer, linear baseline",
     "version": 3
   },
   "best_lineage": [
     {
       "node": "n00000",
       "gen": 0,
-      "objective": 0.95875,
+      "objective": 0.93503,
       "status": "accepted",
       "mutation": "seed",
       "diff": ""
     },
     {
-      "node": "n00003",
+      "node": "n00004",
       "gen": 0,
-      "objective": 0.97537,
+      "objective": 0.94037,
       "status": "screened",
       "mutation": "screen",
-      "diff": "~model: random_forest -> gradient_boosting\n~model_params: {} -> {\"learning_rate\": 0.05, \"max_depth\": 3, \"n_estimators\": 200}"
+      "diff": "~model: ridge -> gradient_boosting\n~scaler: standard -> none\n~model_params: {} -> {\"learning_rate\": 0.05, \"max_depth\": 3, \"n_estimators\": 200}"
     }
   ],
   "cells": [
     {
-      "cell": "families=1|has_calibration=0|is_ensemble=0|model_cost=3|n_blocks=1|width_bucket=0",
-      "node": "n00015",
-      "objective": 0.97944,
-      "genome": "aa_composition+win16->random_forest-physchem_window[aa_composition\u2192random_forest]"
+      "cell": "families=2|has_calibration=0|is_ensemble=1|model_cost=6|n_blocks=2|width_bucket=4",
+      "node": "n00026",
+      "objective": 0.94067,
+      "genome": "aa_composition+kmer3->gradient_boosting~kmer&hist_gradient_boosting[aa_composition+kmer\u2192ensemble_mean]"
     },
     {
-      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=5|n_blocks=2|width_bucket=0",
-      "node": "n00003",
-      "objective": 0.97537,
-      "genome": "screen_gradient_boosting[aa_composition+physchem_window\u2192gradient_boosting]"
-    },
-    {
-      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=3|n_blocks=3|width_bucket=0",
-      "node": "n00021",
-      "objective": 0.97077,
-      "genome": "aa_composition+win16+win24->random_forest[aa_composition+physchem_window+physchem_window\u2192random_forest]"
-    },
-    {
-      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=4|n_blocks=2|width_bucket=0",
-      "node": "n00005",
-      "objective": 0.96649,
-      "genome": "screen_mlp[aa_composition+physchem_window\u2192mlp]"
-    },
-    {
-      "cell": "families=3|has_calibration=0|is_ensemble=0|model_cost=3|n_blocks=3|width_bucket=2",
-      "node": "n00010",
-      "objective": 0.9601,
-      "genome": "aa_composition+win16+kmer2->random_forest*[aa_composition+physchem_window+kmer\u2192random_forest]"
-    },
-    {
-      "cell": "families=3|has_calibration=0|is_ensemble=0|model_cost=3|n_blocks=3|width_bucket=4",
-      "node": "n00009",
-      "objective": 0.95906,
-      "genome": "screen_kmer[aa_composition+physchem_window+kmer\u2192random_forest]"
-    },
-    {
-      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=3|n_blocks=2|width_bucket=0",
-      "node": "n00000",
-      "objective": 0.95875,
-      "genome": "seed[aa_composition+physchem_window\u2192random_forest]"
-    },
-    {
-      "cell": "families=3|has_calibration=0|is_ensemble=1|model_cost=6|n_blocks=3|width_bucket=4",
-      "node": "n00018",
-      "objective": 0.95589,
-      "genome": "screen_kmer&knn_tanimoto[aa_composition+physchem_window+kmer\u2192ensemble_rank]"
-    },
-    {
-      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=2|width_bucket=0",
-      "node": "n00006",
-      "objective": 0.95444,
-      "genome": "screen_logreg[aa_composition+physchem_window\u2192logreg]"
-    },
-    {
-      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=3|width_bucket=0",
-      "node": "n00011",
-      "objective": 0.93805,
-      "genome": "aa_composition+win16+win24->ridge[aa_composition+physchem_window+physchem_window\u2192ridge]"
-    },
-    {
-      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=2|n_blocks=2|width_bucket=0",
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=5|n_blocks=2|width_bucket=2",
       "node": "n00004",
-      "objective": 0.92912,
-      "genome": "screen_knn_tanimoto[aa_composition+physchem_window\u2192knn_tanimoto]"
+      "objective": 0.94037,
+      "genome": "screen_gradient_boosting[aa_composition+kmer\u2192gradient_boosting]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=5|n_blocks=3|width_bucket=6",
+      "node": "n00018",
+      "objective": 0.9395,
+      "genome": "aa_composition+kmer3->gradient_boosting+kmer[aa_composition+kmer+kmer\u2192gradient_boosting]"
+    },
+    {
+      "cell": "families=3|has_calibration=0|is_ensemble=0|model_cost=5|n_blocks=3|width_bucket=4",
+      "node": "n00021",
+      "objective": 0.93816,
+      "genome": "aa_composition+kmer4->gradient_boosting+physchem_window[aa_composition+kmer+physchem_window\u2192gradient_boosting]"
+    },
+    {
+      "cell": "families=3|has_calibration=1|is_ensemble=0|model_cost=5|n_blocks=3|width_bucket=4",
+      "node": "n00025",
+      "objective": 0.93816,
+      "genome": "aa_composition+kmer4->gradient_boosting+physchem_window|platt[aa_composition+kmer+physchem_window\u2192gradient_boosting]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=1|model_cost=6|n_blocks=3|width_bucket=4",
+      "node": "n00015",
+      "objective": 0.93787,
+      "genome": "screen_kmer&hist_gradient_boosting[aa_composition+kmer+kmer\u2192ensemble_rank]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=3|width_bucket=6",
+      "node": "n00028",
+      "objective": 0.93749,
+      "genome": "aa_composition+kmer3+kmer4->ridge[aa_composition+kmer+kmer\u2192ridge]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=1|model_cost=6|n_blocks=2|width_bucket=2",
+      "node": "n00013",
+      "objective": 0.93703,
+      "genome": "screen_random_forest&extra_trees[aa_composition+kmer\u2192ensemble_mean]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=3|n_blocks=3|width_bucket=6",
+      "node": "n00030",
+      "objective": 0.93699,
+      "genome": "aa_composition+kmer3+kmer4->extra_trees[aa_composition+kmer+kmer\u2192extra_trees]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=5|n_blocks=2|width_bucket=4",
+      "node": "n00012",
+      "objective": 0.93634,
+      "genome": "aa_composition+kmer3->gradient_boosting~kmer[aa_composition+kmer\u2192gradient_boosting]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=2|width_bucket=2",
+      "node": "n00007",
+      "objective": 0.93547,
+      "genome": "screen_logreg[aa_composition+kmer\u2192logreg]"
+    },
+    {
+      "cell": "families=3|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=3|width_bucket=2",
+      "node": "n00008",
+      "objective": 0.93518,
+      "genome": "screen_physchem_window[aa_composition+kmer+physchem_window\u2192ridge]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=1|n_blocks=3|width_bucket=4",
+      "node": "n00019",
+      "objective": 0.93488,
+      "genome": "screen_kmer~variance[aa_composition+kmer+kmer\u2192ridge]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=3|n_blocks=2|width_bucket=2",
+      "node": "n00014",
+      "objective": 0.92351,
+      "genome": "aa_composition+kmer3->svm_rbf[aa_composition+kmer\u2192svm_rbf]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=4|n_blocks=2|width_bucket=2",
+      "node": "n00020",
+      "objective": 0.92234,
+      "genome": "aa_composition+kmer3->mlp[aa_composition+kmer\u2192mlp]"
+    },
+    {
+      "cell": "families=2|has_calibration=0|is_ensemble=0|model_cost=2|n_blocks=2|width_bucket=2",
+      "node": "n00023",
+      "objective": 0.90277,
+      "genome": "screen_knn_tanimoto~variance[aa_composition+kmer\u2192knn_tanimoto]"
     }
   ],
   "config": {
     "suite": "task:clinvar_variants",
-    "generations": 12,
-    "seed": 1,
+    "generations": 20,
+    "seed": 0,
     "gate": {
       "alpha_target": 0.05,
       "regression_tol": 0.02,
@@ -163,7 +194,7 @@
       "correction": "none"
     },
     "budget": {
-      "wall_s": 120.0,
+      "wall_s": 90.0,
       "memory_mb": 4096,
       "cpu_s": null,
       "network": false,
@@ -171,20 +202,20 @@
     },
     "llm": "none"
   },
-  "steering_objective": 0.97537,
+  "steering_objective": 0.94037,
   "hidden_objective": null,
   "hidden_per_task": {},
   "accepted_gains": [],
   "accepted_count": 1,
   "permutation_probe": {
-    "n_evaluated": 13,
-    "n_screened": 9,
+    "n_evaluated": 21,
+    "n_screened": 10,
     "n_accepted": 1,
-    "acceptance_rate": 0.0769,
-    "mean_candidate_delta": -0.03473,
-    "median_candidate_delta": -0.00018,
-    "frac_positive": 0.25,
+    "acceptance_rate": 0.0476,
+    "mean_candidate_delta": 0.00101,
+    "median_candidate_delta": 0.0,
+    "frac_positive": 0.4,
     "note": "under a true null, frac_positive should be ~0.5"
   },
-  "elapsed_s": 13.1
+  "elapsed_s": 88.0
 }

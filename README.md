@@ -72,32 +72,34 @@ reproducible with the commands recorded under `runs/`.
 |---|---|---|---|
 | BBBP blood-brain barrier | MoleculeNet, 2 050 cmpds | scaffold | AUC 0.8421 → **0.9054** |
 | BACE-1 inhibition | MoleculeNet, 1 513 cmpds | scaffold | AUC 0.7887 → **0.8656** |
-| ClinVar missense triage | curated biochemical benchmark, 1 400 variants | random | AUC 0.9587 → **0.9754** |
+| ClinVar missense triage | raw ClinVar export, 4 338 variants (3 leaky columns excluded) | gene-disjoint | AUC 0.9350 → **0.9404** |
 | ProteinGym BLAT_ECOLX | deep mutational scan, 4 996 variants | protein-disjoint | ρ 0.749 → **0.818** (BLOSUM62-only null: 0.33) |
 
 On BBBP the tool independently raised a veto that most published pipelines would
 have missed: a model trained on the `name` column alone reaches AUC 0.76.
 
-### Two ClinVar numbers, and why both are here
+### The ClinVar number, and the number it almost was
 
-Pointing the tool at the **raw** ClinVar export (`clinvar_variants.csv`, 4 338
-rows, gene-disjoint by protein change) gives AUC 0.6690 → **0.8683**. Pointing it
-at the curated benchmark above gives 0.9754. The difference is not a bug and not
-a better model — the raw export ships `clinical_significance`, the text the label
-was derived from, and the curated benchmark derives its features from sequence
-instead.
+The raw ClinVar export (`clinvar_variants.csv`, 4 338 rows) ships
+`clinical_significance`, the text the label was derived from. Treated as a
+generic tabular task, a random forest reads that column and scores a *perfect*
+1.0000 AUC on 854 held-out variants — and the tool refuses to report it,
+naming the column. Excluding the three non-sequence columns and modelling the
+protein change as a sequence gives the honest 0.9350 → **0.9404** above. The
+curated biochemical benchmark (`variant_effect`), where features come from the
+sequence alone, scores 0.7133 from a linear seed.
 
-The first run of `label_restatement` found exactly that: a random forest read the
-column and scored a perfect 1.0000 on 854 held-out variants. The tool refused to
-report it and named the column. Re-run with the leak excluded:
+To reproduce the honest run:
 
 ```bash
-python -m rsi_bio.cli task data/raw/clinvar_variants.csv --exclude clinical_significance
+python -m rsi_bio.cli task data/raw/clinvar_variants.csv \
+  --exclude clinical_significance clinvar_id title \
+  --kind protein --smiles-col protein_change --split cluster
 ```
 
-That is the whole argument for this repository in one comparison: the leaky
-pipeline and the honest one differ by roughly 0.13 AUC, and only one of them
-is a result.
+That is the whole argument for this repository in one comparison: the same file
+yields 1.0000 or 0.9404 depending on whether the pipeline notices what it is
+reading, and only one of them is a result.
 
 ---
 
@@ -194,7 +196,7 @@ rsi_bio/
     featurize.py  molecular / protein / tabular feature blocks
   bio/         data sources, variant biochemistry, ProteinGym, biomedical tools
 docs/          GATE, HARNESSES, SANDBOX, DATA, GOTCHAS, ROADMAP, REFERENCES
-tests/         108 tests, each encoding a claim the repository makes
+tests/         109 tests, each encoding a claim the repository makes
 runs/          receipts from real runs (reports + histories, not model weights)
 ```
 
