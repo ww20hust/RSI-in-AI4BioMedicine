@@ -247,6 +247,24 @@ def rsi_run(data: str | Path, *, target: str | None = None,
     }
 
 
+def rsi_wait(run_dir: str, *, timeout_s: float = 45.0,
+             settings: Settings | None = None) -> dict[str, Any]:
+    """Block up to ``timeout_s`` and return whatever state we reached.
+
+    Harnesses impose their own tool-call timeouts (often 30-60 s), so a "wait for
+    the run" call must always return before that, with an honest state rather
+    than an error. 45 s is under every timeout I know of.
+    """
+    import time as _t
+
+    deadline = _t.perf_counter() + max(1.0, timeout_s)
+    while True:
+        st = rsi_status(run_dir, settings=settings)
+        if st.get("state") == "done" or _t.perf_counter() >= deadline:
+            return st
+        _t.sleep(2.0)
+
+
 def rsi_status(run_dir: str, settings: Settings | None = None) -> dict[str, Any]:
     """Cheap progress check, safe to poll."""
     s = settings or Settings.load()
@@ -351,11 +369,18 @@ def rsi_capabilities() -> dict[str, Any]:
     return {
         "tool": "rsi-bio",
         "version": "0.2.0",
-        "phases": {
-            "plan": "rsi_plan(data, target=None) — fast assessment, no computation",
-            "run": "rsi_run(data, generations=40) — backgroundable",
-            "status": "rsi_status(run_dir)",
-            "result": "rsi_result(run_dir)",
+        "modes": {
+            "harness": {
+                "summary": "the agent proposes, the tool verifies — no API key needed",
+                "calls": ["rsi_proposals(data, k)", "rsi_eval(candidate, data)"],
+                "cost": "~1 s per evaluation, honest feedback after each",
+            },
+            "service": {
+                "summary": "the tool owns the search loop and reports a receipt",
+                "calls": ["rsi_plan(data)", "rsi_run(data)", "rsi_wait(run_dir)",
+                          "rsi_result(run_dir)"],
+                "cost": "minutes; runs in the background",
+            },
         },
         "task_kinds": ["molecular", "protein", "peptide", "tabular"],
         "metrics": ["auc", "auprc", "ef10", "spearman", "rmse", "r2"],

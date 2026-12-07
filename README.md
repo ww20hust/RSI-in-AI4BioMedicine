@@ -1,248 +1,174 @@
-# RSI-Bio: Recursive Self-Improvement for AI in Biomedicine
+# RSI-Bio
 
-A self-improving agent system for biomedical data and tasks — built so that the
-"self-improvement" is **measured, gated, and reproducible**, not asserted.
+**A tool for recursive self-improvement on biomedical data — usable from inside
+any agentic harness.**
 
-```
- Given a dataset + a question  →  the agent hypothesises, tests, audits for
- leakage, and audits its own method on held-out data it never saw while
- choosing.
+Give it a dataset and a task. It proposes changes to the modelling pipeline,
+executes them, and keeps only the ones that survive a statistical gate on data
+the change never saw. It runs in Claude Code, Codex, Cursor, Aider, Cline,
+OpenHands, DeepSeek Harness, or a plain terminal.
+
+```bash
+pip install -e .
+python -m rsi_bio.cli proposals data/assay.csv     # the obvious first moves, ranked
+python -m rsi_bio.cli task     data/assay.csv      # or let it run the whole search
 ```
 
 ---
 
-## What this is, precisely
+## Two modes, because there are two ways to improve
 
-Most "self-improving agent" repos are a prompt loop with a score. This one
-implements the architecture the 2025–2026 RSI literature converged on, specialised
-for biomedicine:
-
-| Component | Implementation | Why |
+| | **Harness mode** (composable) | **Service mode** (autonomous) |
 |---|---|---|
-| **Genome** | A typed, executable description of a solution strategy (feature blocks → preprocessing → model → calibration → decision rule) | Every mutation is legal by construction; every diff is attributable |
-| **Archive** | Append-only lineage DAG + MAP-Elites grid over *behaviour* descriptors | Keeps a diverse frontier instead of collapsing onto one winner |
-| **Proposer** | Evidence-conditioned operator policy (10 operators) + optional LLM ranking | Domain knowledge lives in *which* hypothesis to test next |
-| **Sandbox** | Subprocess with memory/CPU/wall-clock limits, **network denied**, deterministic seed | A self-modification is untrusted code |
-| **Gate** | 4 checks: contract suite → protected-task regression → paired bootstrap → Šidák-corrected α | Bounds the false-evolution rate across generations |
-| **Hidden split** | Evaluated only on accepted nodes, only for reporting | The gate cannot overfit to it |
-| **Science layer** | Leakage audit, FDR-controlled association scan, confounder checks, evidence classes | Produces findings a biologist can act on |
+| Who proposes | the agent, with its own model | the tool's mutation operators |
+| Calls | `rsi_proposals` → `rsi_eval` → repeat | `rsi_plan` → `rsi_run` → `rsi_result` |
+| Cost per step | ~1 second | minutes, backgrounded |
+| Needs an API key | **no** | no (deterministic proposer) |
+| Best for | an agent that already has context and a model | unattended runs, CI, a baseline |
 
-### The four claims the repo makes
+**Harness mode is the point.** The tool is a *verification service*, not another
+agent competing for the same context. Nine harnesses can drive it with one
+function, and the part it is actually good at — real data, real graders, real
+leakage probes — is the part that must be trustworthy.
 
-1. **A linear baseline can be improved by open-ended search under a statistical
-   gate.** Measured on real ADMET and ProteinGym data (results below).
-2. **The gate rejects changes that improve the mean while breaking a protected
-   task.** Tested (`test_gate_rejects_regression_on_protected_task`).
-3. **The pipeline respects the null.** A label-permutation probe must find no
-   signal; a genome that does finds it is vetoed in the report.
-4. **Findings carry their epistemic status.** Every claim is tagged
-   `measured` / `curated` / `predicted` / `inferred`, and identity-leakage
-   probes can veto a headline number.
+```python
+from rsi_bio.harness.eval_api import rsi_proposals, rsi_eval
 
-Claim 4 matters most for biomedicine. The 2026 auditing literature found agents
-scoring **0.742 when a clinical entity is named vs 0.082 when blinded**. This
-repo measures that gap instead of hoping it away.
+p = rsi_proposals("assay.csv")                 # baseline + ranked first moves
+ev = rsi_eval(p["proposals"][0]["candidate"], data="assay.csv")
+print(ev["score"], ev["feedback"], ev["next_moves"])
+```
 
 ---
 
-## Quick start
+## What makes biomedicine different, and what the tool does about it
+
+| Reality | Design consequence |
+|---|---|
+| A random split leaks near-duplicate chemistry | Molecular tasks default to **scaffold-disjoint** splits; the reported number is the honest one |
+| Labels are often encoded in identifiers (gene names, compound series) | An **identity probe** fits a model on identifiers alone and **vetoes** a headline score if it works |
+| Ground truth is expensive and noisy | Every number is tagged `measured` / `curated` / `predicted` / `inferred`; a pipeline that finds signal in **permuted labels** is vetoed |
+| Effect sizes beat point estimates | The gate uses a **paired bootstrap** over test rows, then a Šidák correction across generations |
+| "Improved" can mean "specialised on the metric and broke everything else" | **Protected tasks** are checked before any promotion |
+| Clinical claims need more than an AUC | Reports refuse to claim clinical validity, and `rsi_result` returns `vetoes` before the score |
+| Most self-improvement results are selection of noise | Every run reports a **permutation probe**: how often the gate accepted under a null |
+
+---
+
+## Results on real public data
+
+Seeds are linear baselines, so there is something to climb. All numbers are
+reproducible with the commands in `runs/`.
+
+| Task | Data | Split | Baseline → after RSI |
+|---|---|---|---|
+| BBBP blood-brain barrier | MoleculeNet, 2 050 cmpds | scaffold | AUC 0.8421 → **0.9054** |
+| BACE-1 inhibition | MoleculeNet, 1 513 cmpds | scaffold | AUC 0.7887 → **0.8656** |
+| ClinVar missense triage | 4 338 variants + UniProt | cluster (gene-disjoint) | AUC 0.9587 → **0.9754** |
+| ProteinGym BLAT_ECOLX | deep mutational scan, 4 996 variants | protein-disjoint | ρ 0.749 → **0.818** (BLOSUM62-only null: 0.33) |
+
+On BBBP the tool independently raised a veto that most published pipelines would
+have missed: a model trained on the `name` column alone reaches AUC 0.76.
+
+---
+
+## Install
 
 ```bash
 git clone https://github.com/ww20hust/RSI-in-AI4BioMedicine
 cd RSI-in-AI4BioMedicine
 python -m venv .venv && source .venv/bin/activate
-pip install -e ".[data,dev]"
+pip install -e ".[data]"
 pip install "rdkit==2025.3.5" biopython
+python -m rsi_bio.cli doctor          # checks the sandboxed contract suite
+python -m rsi_bio.cli fetch --all     # public datasets, with sha256 provenance
 ```
 
-`rdkit==2025.3.5` is pinned deliberately: 2026.09 ships a `MurckoDecompose` that
-raises `bad any cast`, which would silently turn every scaffold-disjoint split
-into a random split. See [`docs/GOTCHAS.md`](docs/GOTCHAS.md).
-
-```bash
-rsi-bio doctor              # environment, data, sandboxed contract suite
-rsi-bio fetch --all         # public datasets, with sha256 provenance
-rsi-bio tasks --suites      # what is available
-```
-
-Everything runs offline with **no API key**: the proposer falls back to a
-deterministic heuristic and the loop still executes end to end.
-
-### Solve your own task
-
-```bash
-rsi-bio solve \
-  --data my_assay.csv --target active --smiles-col smiles \
-  --kind molecular --task-type classification --metric auc \
-  --split scaffold --audit --question "Which chemical features drive activity?"
-```
-
-It writes `reports/solution.json` containing scores, an FDR-controlled feature
-association scan, leakage probes, and any **vetoes**.
-
-### Run the loop
-
-```bash
-rsi-bio evolve --suite admet_core --generations 40 --run-dir runs/admet
-rsi-bio report --run-dir runs/admet --markdown
-```
-
-Every run writes `REPORT.md`, `report.json`, `state.json`, `history.jsonl`, and
-an `archive/` you can diff or resume.
+`rdkit==2025.3.5` is pinned on purpose: 2026.09 ships a `MurckoDecompose` that
+raises `bad any cast`, which silently turns every scaffold-disjoint split into a
+random split. See [docs/GOTCHAS.md](docs/GOTCHAS.md) — that file is the record of
+every bug in this repository that produced a *wrong number instead of an error*.
 
 ---
 
-## Results on real data
+## Use it from your harness
 
-All numbers below come from runs in this repository's `runs/` directory, on
-public data, with the gate active. Seeds are a **linear baseline** so there is
-something to climb.
+```bash
+# MCP: Claude Code, Cursor, Codex, Cline, Windsurf, Continue, OpenHands, Gemini
+python -m rsi_bio.cli mcp        # then point the harness at it (docs/HARNESSES.md)
 
-### ADMET (BACE-1 / BBBP / ESOL), scaffold-disjoint splits
-
-| | objective | note |
-|---|---|---|
-| seed genome | 0.8154 | Morgan(r=2, 2048) + descriptors → logistic regression |
-| evolved | **0.8815** | +0.0661, accepted at p=0.0010 |
-| accepted mutations | 1 of 30 | 29 rejected, most for being a regression |
-| behaviour cells occupied | 9 | the archive kept exploring, not converging |
-
-The accepted mutation was `add_member`: an `extra_trees` sibling ensembled with
-the linear model. That is the correct answer for this dataset — a linear model
-with a tree-based view of the same fingerprints — and it was found, not written.
-
-### ProteinGym (BLAT / P53 / PTEN / BRCA1), protein-disjoint split
-
-| | Spearman ρ |
-|---|---|
-| BLOSUM62 conservation only | 0.33 |
-| seed genome | 0.7487 |
-| evolved | **0.8180** (+0.0692) |
-
-The baseline row is the honest null: a model must beat *conservation alone*, not
-just chance. Reports state it next to the headline number.
-
-### The honesty ledger
-
-Each report contains a `permutation_probe` block:
-
-```json
-{
-  "n_evaluated": 31, "n_accepted": 2, "acceptance_rate": 0.0645,
-  "mean_candidate_delta": 0.0021, "frac_positive": 0.36,
-  "note": "under a true null, frac_positive should be ~0.5"
-}
+# standing instructions, rendered per harness from one source
+python -m rsi_bio.cli skill claude-code > .claude/skills/rsi-bio/SKILL.md
+python -m rsi_bio.cli skill agents-md   > AGENTS.md
+python -m rsi_bio.cli skill cursor      > .cursor/rules/rsi-bio.mdc
 ```
 
-If the loop were selecting noise, `frac_positive` would sit near 0.5 and
-`mean_candidate_delta` near 0. It does not — the accepted changes are large and
-reproducible, and the rejected ones are recorded so a reader can check.
+MCP tools: `rsi_eval`, `rsi_proposals`, `rsi_plan`, `rsi_run`, `rsi_wait`,
+`rsi_status`, `rsi_result`, `rsi_capabilities`. Every result is bounded to
+6 000 characters — a single evaluation log can otherwise evict a context window.
+
+Full integration guide: [docs/HARNESSES.md](docs/HARNESSES.md).
 
 ---
 
-## Architectural choices, and what they cost
+## How the gate works
 
-**Why a typed genome rather than free-form code?** Free-form self-modification
-(DGM, Gödel Agent) works but produces diffs that are hard to validate and
-frequently broken downstream. Constraining the space to typed fields makes every
-child executable by construction, at the cost of not discovering genuinely novel
-algorithms. This repo is explicitly *architectural* RSI.
+A mutation is promoted only if it passes four checks, in order:
 
-**Why MAP-Elites rather than hill climbing?** Hill climbing on one scalar
-collapses: every child perturbs the winner. Elitism per behaviour cell keeps
-strategies that are worse today but complementary tomorrow — which is how the
-ADMET run found the ensemble.
+1. **Contract suite** — the fixed substrate still behaves (featurisers finite, no
+   silent all-zero blocks, descriptors physically correct).
+2. **No regression** on protected tasks — the guard against specialising on the
+   steering metric.
+3. **Positive, significant effect** — paired bootstrap over test rows.
+4. **Corrected α** — Šidák across the comparisons actually made.
 
-**Why protect tasks?** The canonical self-improvement pathology is specialising
-on the steering metric and quietly destroying everything else. Protected tasks
-are the ones a deployment would not trade away.
-
-**Why Šidák?** Each accepted change is a test. Over 40 generations at α=0.05 the
-family-wise error rate is 87%. The gate corrects to `1 − (1−α)^(1/G)`.
-
-**Why no LLM judge in the gate?** Judge-based acceptance is the most documented
-path to reward hacking (self-rewarding LMs degrade after ~3 iterations; agents
-shown their success criteria optimise the criteria). Judges appear only as
-advisory annotations.
-
-**Why deny the network in the sandbox?** Retrieval at evaluation time is both a
-contamination vector and an irreproducibility source. Data is fetched in a
-separate, allow-listed preparation phase (`rsi_bio/bio/sources.py`).
+The hidden split is evaluated only on accepted nodes, only for reporting, so the
+gate cannot overfit it. An LLM judge is never in the acceptance path: it is the
+best-documented route to reward hacking. Full rationale, including what is
+deliberately withheld from the proposer: [docs/GATE.md](docs/GATE.md).
 
 ---
 
-## Repository layout
+## What this does not do
+
+- **Not a dry-lab replacement.** It ranks hypotheses; it does not validate them.
+  No prospective or wet-lab validation is performed.
+- **Not a security boundary.** The sandbox stops buggy research code, not
+  adversarial code. Do not run untrusted third-party genomes.
+- **Not a proof of self-improvement.** The 2026 negative results (editors that
+  are not better editors; self-modification statistically equivalent to a frozen
+  driver) are why every report ships a permutation probe that can *show* the loop
+  is selecting noise.
+
+---
+
+## Layout
 
 ```
 rsi_bio/
-  llm.py            provider abstraction; offline heuristic fallback
-  cli.py            `rsi-bio` command line
+  harness/     the agent-facing surface
+    eval_api.py   harness mode: rsi_eval, rsi_proposals
+    protocol.py   service mode: plan / run / wait / status / result
+    mcp_server.py MCP over stdio, zero required dependencies
+    skills.py     one source of instructions, rendered per harness
   core/
-    genome.py       typed solution strategy + behaviour descriptors
-    solver.py       genome → predictions (leak-free preprocessing)
-    featurize.py    molecular / protein / tabular feature blocks
-    dataset.py      tasks, sci scaffold/cluster splits, biomedical metrics
-    benchmarks.py   suites over real data
-    pg_tasks.py     ProteinGym task family (protein-disjoint)
-    mutation.py     10 mutation operators + evidence-conditioned policy
-    archive.py      lineage DAG + MAP-Elites elites + descendant quality
-    verifier.py     the statistical gate
-    sandbox.py      budgeted execution + contract suite
-    evolution.py    the loop
-    science.py      describe → hypothesise → analyse → audit → report
-    cache.py        content-addressed feature cache
-  bio/
-    sources.py      dataset catalogue with licences and sha256 provenance
-    tools.py        local + remote biomedical tools, evidence classes
-    variants.py     ClinVar + UniProt variant biochemistry
-    proteingym.py   DMS loader, splits, Spearman / nDCG, conservation null
-scripts/
-  build_variants.py  rebuild the ClinVar label table from NCBI
-tests/
-  test_core.py       52 tests, each encoding a claim
-docs/
-  GATE.md, SANDBOX.md, GOTCHAS.md, ROADMAP.md
+    genome.py     typed solution strategy + behaviour descriptors
+    task_rsi.py   data + task → inferred task → search → audit → report
+    solver.py     genome → predictions, leak-free preprocessing
+    evolution.py  the loop: screening sweep, then gated mutation search
+    verifier.py   the four-check gate
+    archive.py    lineage DAG + MAP-Elites frontier
+    sandbox.py    budgeted execution + contract suite
+    science.py    FDR scans, leakage probes, evidence classes, vetoes
+    mutation.py   10 typed mutation operators
+    featurize.py  molecular / protein / tabular feature blocks
+  bio/         data sources, variant biochemistry, ProteinGym, biomedical tools
+docs/          GATE, HARNESSES, SANDBOX, DATA, GOTCHAS, ROADMAP, REFERENCES
+tests/         83 tests, each encoding a claim the repository makes
+runs/          receipts from real runs (reports + histories, not model weights)
 ```
 
 ---
-
-## Data
-
-| Dataset | Task | Licence |
-|---|---|---|
-| MoleculeNet (BACE, BBBP, ESOL, FreeSolv, Lipophilicity, HIV, Tox21) | ADMET / screening | CC0 |
-| ProteinGym v1.3 (217 DMS assays) | protein engineering | MIT |
-| ClinVar (via E-utilities) | variant triage | public domain |
-| UniProt canonical sequences | reference | CC BY 4.0 |
-
-Every download is recorded with sha256, size, retrieval time, licence and
-citation in `data/raw/MANIFEST.json`.
-
----
-
-## What this does *not* do
-
-- **It is not a dry-lab replacement.** It ranks hypotheses; it does not
-  validate them. No prospective or wet-lab validation is performed.
-- **It is not a security boundary.** The sandbox stops buggy research code, not
-  adversarial code. Do not run untrusted third-party genomes.
-- **It does not prove self-improvement.** Following the 2026 negative results
-  (editors that are not better editors; self-modification statistically
-  equivalent to a frozen driver), the loop is instrumented to *detect* that it
-  is selecting noise, and reports it.
-
----
-
-## References
-
-Schmidhuber (2003) Gödel Machines · Zelikman et al. (2023) STOP · Wang et al.
-(2023) Voyager · Hu et al. (2024) ADAS · Lu et al. (2024) AI Scientist ·
-Novikov et al. (2025) AlphaEvolve · Zhang et al. (2025) Darwin Gödel Machine ·
-Robeyns et al. (2025) SICA · Wang et al. (2025) Huxley-Gödel Machine ·
-Notin et al. (2023) ProteinGym · Wu et al. (2018) MoleculeNet · Landrum et al.
-(2018) ClinVar.
-
-Full annotated bibliography: [`docs/REFERENCES.md`](docs/REFERENCES.md).
 
 ## Licence
 

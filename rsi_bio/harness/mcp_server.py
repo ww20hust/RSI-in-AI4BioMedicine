@@ -116,6 +116,20 @@ TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "rsi_wait",
+        "description": (
+            "Block up to timeout_s (default 45, under any harness tool timeout) "
+            "waiting for a run, then return its state. Use instead of polling."),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "run_dir": {"type": "string"},
+                "timeout_s": {"type": "number", "default": 45},
+            },
+            "required": ["run_dir"],
+        },
+    },
+    {
         "name": "rsi_result",
         "description": (
             "Read the result of a finished run: scores, accepted changes, leakage "
@@ -149,6 +163,7 @@ def _dispatch(name: str, args: dict[str, Any]) -> dict[str, Any]:
         "rsi_plan": protocol.rsi_plan,
         "rsi_run": protocol.rsi_run,
         "rsi_status": protocol.rsi_status,
+        "rsi_wait": protocol.rsi_wait,
         "rsi_result": protocol.rsi_result,
         "rsi_capabilities": protocol.rsi_capabilities,
     }

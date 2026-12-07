@@ -40,7 +40,7 @@ def test_capabilities_are_self_describing():
     assert "molecular" in c["task_kinds"]
     assert c["requires_api_key"] is False
     assert c["requires_network"] is False
-    assert set(c["phases"]) == {"plan", "run", "status", "result"}
+    assert set(c["modes"]) == {"harness", "service"}
 
 
 def test_plan_infers_a_molecular_scaffold_task(bbbp):

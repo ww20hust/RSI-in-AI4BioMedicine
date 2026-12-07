@@ -1,0 +1,241 @@
+{
+  "summary": {
+    "task": "bace",
+    "kind": "molecular",
+    "task_type": "classification",
+    "metric": "auc",
+    "split": "scaffold",
+    "seed_objective": 0.78867,
+    "best_objective": 0.86563,
+    "improvement": 0.07697,
+    "relative_improvement": 0.0976,
+    "generations": 12,
+    "accepted": 0,
+    "best_genome": "screen_hist_gradient_boosting[morgan+descriptors\u2192hist_gradient_boosting]",
+    "vetoes": [
+      "identity probe AUC 0.90: identifiers partially encode the label. Headline performance must not be reported as mechanism."
+    ],
+    "elapsed_s": 132.6
+  },
+  "inferred": {
+    "task_id": "bace",
+    "kind": "molecular",
+    "task_type": "classification",
+    "target": "Class",
+    "metric": "auc",
+    "split": "scaffold",
+    "smiles_col": "mol",
+    "notes": [
+      "target inferred as 'Class' (exact column name match)",
+      "task_type inferred as 'classification' (target has 2 distinct values)",
+      "kind inferred as 'molecular' from column 'mol' (SMILES syntax)",
+      "metric inferred as 'auc' (prevalence 45.7%)",
+      "split inferred as 'scaffold' (molecular task: random splits leak near-duplicate chemistry)"
+    ],
+    "warnings": []
+  },
+  "baseline_scores": {
+    "auc": 0.78867,
+    "auprc": 0.67575,
+    "ef10": 1.93217,
+    "ef5": 2.28348,
+    "recall5": 0.11304,
+    "ece": 0.22458,
+    "primary": 0.78867
+  },
+  "best_scores": {
+    "auc": 0.86563,
+    "auprc": 0.7712,
+    "ef10": 2.19565,
+    "ef5": 2.10783,
+    "recall5": 0.10435,
+    "ece": 0.10169,
+    "primary": 0.86563
+  },
+  "best_genome": {
+    "name": "screen_hist_gradient_boosting",
+    "features": [
+      {
+        "block": "morgan",
+        "params": {
+          "radius": 2,
+          "n_bits": 2048
+        },
+        "weight": 1.0
+      },
+      {
+        "block": "descriptors",
+        "params": {},
+        "weight": 1.0
+      }
+    ],
+    "model": "hist_gradient_boosting",
+    "model_params": {
+      "max_iter": 200,
+      "learning_rate": 0.06
+    },
+    "imputer": "median",
+    "scaler": "none",
+    "selector": "variance",
+    "selector_params": {},
+    "calibrator": "none",
+    "class_weight": "balanced",
+    "threshold": 0.5,
+    "threshold_policy": "fixed",
+    "seed": 0,
+    "reasoning": {
+      "describe_data": true,
+      "leakage_check": true,
+      "report_calibration": true,
+      "domain_prior": "auto"
+    },
+    "notes": "domain prior: substructure + physicochemical, linear baseline",
+    "version": 3
+  },
+  "history": [
+    {
+      "gen": 1,
+      "op": "set_hyperparam",
+      "accepted": false,
+      "delta": 0.0,
+      "objective": 0.75782,
+      "reason": "regression on protected task bace (-0.1078)"
+    },
+    {
+      "gen": 2,
+      "op": "drop_block",
+      "accepted": false,
+      "delta": -0.01103,
+      "objective": 0.8546,
+      "reason": "improvement -0.0110 below min_improvement 0.005"
+    },
+    {
+      "gen": 3,
+      "op": "add_member",
+      "accepted": false,
+      "delta": -0.01533,
+      "objective": 0.8503,
+      "reason": "improvement -0.0153 below min_improvement 0.005"
+    },
+    {
+      "gen": 4,
+      "op": "add_block",
+      "accepted": false,
+      "delta": 0.0,
+      "objective": 0.74713,
+      "reason": "regression on protected task bace (-0.1185)"
+    },
+    {
+      "gen": 5,
+      "op": "threshold_policy",
+      "accepted": false,
+      "delta": 0.0,
+      "objective": 0.81193,
+      "reason": "regression on protected task bace (-0.0537)"
+    },
+    {
+      "gen": 6,
+      "op": "change_selector",
+      "accepted": false,
+      "delta": 0.0,
+      "objective": 0.78515,
+      "reason": "regression on protected task bace (-0.0805)"
+    },
+    {
+      "gen": 7,
+      "op": "swap_model",
+      "accepted": false,
+      "delta": 0.00606,
+      "objective": 0.87169,
+      "reason": "not significant (p=0.3930 >= alpha=0.05000)"
+    },
+    {
+      "gen": 8,
+      "op": "change_preproc",
+      "accepted": false,
+      "delta": 0.0,
+      "objective": 0.79847,
+      "reason": "regression on protected task bace (-0.0672)"
+    },
+    {
+      "gen": 9,
+      "op": "drop_block",
+      "accepted": false,
+      "delta": 0.0,
+      "objective": 0.73888,
+      "reason": "regression on protected task bace (-0.1268)"
+    },
+    {
+      "gen": 10,
+      "op": "swap_model",
+      "accepted": false,
+      "delta": -0.00222,
+      "objective": 0.86341,
+      "reason": "improvement -0.0022 below min_improvement 0.005"
+    },
+    {
+      "gen": 11,
+      "op": "set_hyperparam",
+      "accepted": false,
+      "delta": 0.0,
+      "objective": 0.82183,
+      "reason": "regression on protected task bace (-0.0438)"
+    },
+    {
+      "gen": 12,
+      "op": "retune_block",
+      "accepted": false,
+      "delta": 0.0,
+      "objective": 0.81318,
+      "reason": "regression on protected task bace (-0.0525)"
+    }
+  ],
+  "audits": {
+    "identity_probe": {
+      "columns": [
+        "CID"
+      ],
+      "auc_from_identity_only": 0.9001,
+      "meaning": "A high value means the label is partly encoded in the identifiers; the headline score is inflated."
+    },
+    "permutation_probe": {
+      "observed": 0.8656,
+      "permuted_mean": 0.4992,
+      "permuted_max": 0.5185,
+      "chance_level": 0.4992,
+      "verdict": "pipeline respects the null"
+    },
+    "split_sensitivity": {
+      "scaffold_split": 0.8656,
+      "random_split": 0.9217,
+      "gap_random_minus_scaffold": 0.056,
+      "meaning": "A large positive gap means the random-split number depends on near-duplicate scaffolds. Report the scaffold number for a new chemical series."
+    }
+  },
+  "vetoes": [
+    "identity probe AUC 0.90: identifiers partially encode the label. Headline performance must not be reported as mechanism."
+  ],
+  "archive": {
+    "nodes": 23,
+    "accepted": 1,
+    "rejected": 22,
+    "errors": 0,
+    "cells_occupied": 14,
+    "best_objective": 0.86563,
+    "best_node": "n00003",
+    "seed_objective": 0.78867,
+    "improvement": 0.07697,
+    "total_wall_s": 26.2,
+    "total_llm_calls": 0
+  },
+  "permutation_probe": {
+    "n_evaluated": 13,
+    "n_screened": 10,
+    "n_accepted": 1,
+    "acceptance_rate": 0.0769,
+    "mean_candidate_delta": -0.01059,
+    "median_candidate_delta": 0.00023,
+    "frac_positive": 0.5,
+    "note": "under a true null, frac_positive should be ~0.5"
+  }
+}

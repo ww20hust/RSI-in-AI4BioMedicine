@@ -327,6 +327,26 @@ def cmd_skill(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_wait(args: argparse.Namespace) -> int:
+    from .harness.protocol import rsi_wait
+    print(json.dumps(rsi_wait(args.run_dir, timeout_s=args.timeout),
+                     indent=2, default=str))
+    return 0
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    from .harness.protocol import rsi_status
+    print(json.dumps(rsi_status(args.run_dir), indent=2, default=str))
+    return 0
+
+
+def cmd_result(args: argparse.Namespace) -> int:
+    from .harness.protocol import rsi_result
+    print(json.dumps(rsi_result(args.run_dir, include_markdown=args.markdown),
+                     indent=2, default=str))
+    return 0
+
+
 def cmd_capabilities(args: argparse.Namespace) -> int:
     from .harness.protocol import rsi_capabilities
     print(json.dumps(rsi_capabilities(), indent=2))
@@ -473,6 +493,20 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--target")
     p.add_argument("--question", default="")
     p.set_defaults(func=cmd_plan)
+
+    p = sub.add_parser("status", help="check a background run")
+    p.add_argument("run_dir")
+    p.set_defaults(func=cmd_status)
+
+    p = sub.add_parser("wait", help="wait up to N seconds for a run")
+    p.add_argument("run_dir")
+    p.add_argument("--timeout", type=float, default=45.0)
+    p.set_defaults(func=cmd_wait)
+
+    p = sub.add_parser("result", help="read a finished run (bounded)")
+    p.add_argument("run_dir")
+    p.add_argument("--markdown", action="store_true")
+    p.set_defaults(func=cmd_result)
 
     p = sub.add_parser("capabilities", help="what this tool can do")
     p.set_defaults(func=cmd_capabilities)

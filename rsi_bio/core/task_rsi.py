@@ -74,21 +74,53 @@ class InferredTask:
 
 #: Column-name heuristics.  Deliberately explicit and overridable: an inference a
 #: user cannot see or correct is a bug waiting to happen.
-SMILES_HINTS = ("smiles", "canonical_smiles", "smi", "structure")
+SMILES_HINTS = ("smiles", "canonical_smiles", "smi", "mol", "structure")
+#: Columns that look like sequences but are *descriptions*, not sequences.
+SEQUENCE_ANTI_HINTS = ("change", "variant", "hgvs", "mutation", "name", "id",
+                       "description", "note")
 SEQUENCE_HINTS = ("sequence", "seq", "protein", "peptide", "aa", "mutated_sequence")
 ID_HINTS = ("name", "id", "compound_id", "cmpd_chemblid", "cid", "mol_id", "drug")
 GROUP_HINTS = ("scaffold", "series", "cluster", "family", "drug", "cell_line",
                "assay", "protein", "gene")
 
 
-def _pick(cols: Sequence[str], hints: Sequence[str]) -> str | None:
+def _pick(cols: Sequence[str], hints: Sequence[str], *,
+          frame=None, require_string: bool = False) -> str | None:
+    """Exact match first, then substring — never over a numeric column.
+
+    A fuzzy match is how ``bace.csv``'s ``pIC50`` column got chosen as the SMILES
+    column (it contains "c" seeds from a substring hunt).  Every resulting
+    molecule was unparseable, the descriptor block raised, and the run failed
+    with a message about SMILES rather than about the real cause.  A column that
+    is numeric cannot be a molecule or a sequence, so exclude those outright.
+    """
+    numeric = set()
+    if frame is not None:
+        import pandas as pd
+
+        for c in cols:
+            if pd.api.types.is_numeric_dtype(frame[c]):
+                numeric.add(c)
     low = {c.lower().strip(): c for c in cols}
     for h in hints:
-        if h in low:
+        if h in low and low[h] not in numeric:
             return low[h]
     for c in cols:
+        if c in numeric:
+            continue
         cl = c.lower()
+        if require_string and any(a in cl for a in SEQUENCE_ANTI_HINTS):
+            continue
         if any(h in cl for h in hints):
+            if require_string and frame is not None:
+                sample = frame[c].astype(str).head(20)
+                # A column of plain numbers is not a molecule or a sequence.
+                if sample.str.fullmatch(r"[-+]?\d*\.?\d+").mean() > 0.5:
+                    continue
+                # A real SMILES or peptide column is mostly alphanumeric with no
+                # spaces; a description column is not.
+                if sample.str.contains(r"\s").mean() > 0.3:
+                    continue
             return c
     return None
 
@@ -115,16 +147,37 @@ def infer_task(data_path: str | Path, *, target: str | None = None,
 
     # -- label ---------------------------------------------------------
     if target is None:
-        for cand in ("label", "target", "y", "class", "active", "sensitive",
-                     "p_np", "HIV_active", "pathogenic", "score"):
-            match = _pick(cols, [cand])
+        # Ordered by how often each name is the label in real biomedical files.
+        for cand in ("label", "target", "y", "class", "Class", "active", "sensitive",
+                     "p_np", "HIV_active", "pathogenic", "activity", "score", "exp",
+                     "expt", "measured", "label_binary", "response"):
+            if cand in cols:
+                target = cand
+                notes.append(f"target inferred as {target!r} (exact column name match)")
+                break
+        for cand in ("label", "target", "y", "class", "Class", "active", "sensitive",
+                     "p_np", "HIV_active", "pathogenic", "activity", "score", "exp",
+                     "expt", "measured", "label_binary", "response"):
+            if target is not None:
+                break
+            match = _pick(cols, [cand], frame=frame)
             if match is not None:
                 target = match
-                notes.append(f"target inferred as {target!r}")
+                notes.append(f"target inferred as {target!r} (substring match)")
                 break
     if target is None or target not in cols:
+        # Make the failure actionable rather than dumping 500 feature names.
+        numeric = []
+        import pandas as pd
+
+        for c in cols:
+            if pd.api.types.is_numeric_dtype(frame[c]) and frame[c].nunique() <= 50:
+                numeric.append((c, int(frame[c].nunique(dropna=True))))
+        hint = ", ".join(f"{c} ({k} distinct)" for c, k in numeric[:8]) or "none"
         raise ValueError(
-            f"could not infer the target column from {cols}; pass target= explicitly"
+            f"could not infer the label column in {Path(data_path).name}. "
+            f"Candidate low-cardinality columns: {hint}. "
+            f"Pass target= explicitly, e.g. `rsi-bio task {data_path} --target Class`."
         )
 
     y_raw = frame[target]
@@ -145,14 +198,23 @@ def infer_task(data_path: str | Path, *, target: str | None = None,
 
     # -- modality ------------------------------------------------------
     if smiles_col is None:
-        smiles_col = _pick(cols, SMILES_HINTS)
+        smiles_col = _pick(cols, SMILES_HINTS, frame=frame, require_string=True)
     if sequence_col is None and smiles_col is None:
-        sequence_col = _pick(cols, SEQUENCE_HINTS)
+        sequence_col = _pick(cols, SEQUENCE_HINTS, frame=frame, require_string=True)
 
     if kind is None:
         if smiles_col:
             sample = frame[smiles_col].astype(str).head(50)
             looks_like_protein = sample.str.fullmatch(r"[ACDEFGHIKLMNPQRSTVWYX]+").mean() > 0.8
+            if not looks_like_protein:
+                # A SMILES column should contain chemistry syntax, not prose.
+                has_syntax = sample.str.contains(r"[=#()\[\]@+\d]").mean() > 0.6
+                if not has_syntax:
+                    warnings.append(
+                        f"column {smiles_col!r} was chosen as the molecule column but "
+                        f"does not look like SMILES or a residue sequence; pass "
+                        f"smiles_col= explicitly if the task has one."
+                    )
             kind = "protein" if looks_like_protein else "molecular"
             notes.append(
                 f"kind inferred as {kind!r} from column {smiles_col!r} "
@@ -195,10 +257,10 @@ def infer_task(data_path: str | Path, *, target: str | None = None,
 
     # -- identifiers and groups ----------------------------------------
     if id_col is None:
-        id_col = _pick(cols, ID_HINTS)
+        id_col = _pick(cols, ID_HINTS, frame=frame)
     if group_col is None:
         for h in GROUP_HINTS:
-            match = _pick(cols, [h])
+            match = _pick(cols, [h], frame=frame)
             if match and match not in (target, smiles_col, id_col):
                 group_col = match
                 notes.append(f"group column inferred as {group_col!r} "
