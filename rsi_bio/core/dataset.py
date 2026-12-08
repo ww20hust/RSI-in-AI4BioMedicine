@@ -150,12 +150,18 @@ class Dataset:
 # --------------------------------------------------------------------------
 
 def load_csv_task(task: Task, data_root: str | Path = "data") -> Dataset:
-    import pandas as pd
-
     path = Path(task.data_path or "")
     if not path.is_absolute():
         path = Path(data_root) / path
-    frame = pd.read_csv(path)
+
+    from .readers import read_table
+
+    # The reader handles CSV, TSV, Excel (with header detection) and encoding,
+    # so a hospital export works without being converted first.  Because the
+    # reader is also what inference used, the columns named in ``drop_columns``
+    # are guaranteed to exist here.
+    frame, _notes = read_table(path)
+    import pandas as pd
     if task.target is None or task.target not in frame.columns:
         raise ValueError(f"target column {task.target!r} not in {path.name}")
 

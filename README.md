@@ -1,7 +1,7 @@
 # RSI-Bio
 
 **A tool for recursive self-improvement on biomedical data — usable from inside
-any agentic harness.**
+any agentic harness, and without code by a clinician.**
 
 Give it a dataset and a task. It proposes changes to the modelling pipeline,
 executes them, and keeps only the ones that survive a statistical gate on data
@@ -9,10 +9,17 @@ the change never saw. It runs in Claude Code, Codex, Cursor, Aider, Cline,
 OpenHands, DeepSeek Harness, or a plain terminal.
 
 ```bash
-pip install -e .
-python -m rsi_bio.cli proposals data/assay.csv     # the obvious first moves, ranked
-python -m rsi_bio.cli task     data/assay.csv      # or let it run the whole search
+pip install rsi-bio[data] && pip install openpyxl
+rsi-bio beginner 我的数据.xlsx          # 临床医生 / clinicians: guided, no flags
+rsi-bio task     data/assay.csv        # the full search, for analysts
+python -m rsi_bio.cli proposals data/assay.csv   # the obvious first moves, ranked
 ```
+
+**Clinicians and medical students: start with [START_HERE.md](START_HERE.md).**
+It needs no Python knowledge beyond one `pip install`; it accepts Excel files
+with title rows, GBK-encoded Chinese column names and multiple worksheets, asks
+two questions, and writes a two-page summary plus a self-contained HTML report
+you can print. The technical surface below is unchanged.
 
 ---
 
@@ -192,11 +199,17 @@ rsi_bio/
     sandbox.py    budgeted execution + contract suite
     science.py    FDR scans, leakage probes, evidence classes, vetoes
     probes.py     the four vetoes: identity blinding, tool silence, effective n, perfect score
+    readers.py    CSV / Excel / GBK / header-row detection — the file a clinician has
+    plain.py      bilingual clinician-facing strings, metric and veto explanations
+    plainreport.py  the two-page summary and the self-contained HTML report
     mutation.py   10 typed mutation operators
     featurize.py  molecular / protein / tabular feature blocks
+  beginner.py   the guided entry point: questions, plan, run, announce
+  preflight.py  "pip install …" instead of a traceback
   bio/         data sources, variant biochemistry, ProteinGym, biomedical tools
 docs/          GATE, HARNESSES, SANDBOX, DATA, GOTCHAS, ROADMAP, REFERENCES
-tests/         109 tests, each encoding a claim the repository makes
+START_HERE.md  the clinician's guide (Chinese, with an English section)
+tests/         127 tests, each encoding a claim the repository makes
 runs/          receipts from real runs (reports + histories, not model weights)
 ```
 

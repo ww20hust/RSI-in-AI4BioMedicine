@@ -40,7 +40,9 @@ def test_capabilities_are_self_describing():
     assert "molecular" in c["task_kinds"]
     assert c["requires_api_key"] is False
     assert c["requires_network"] is False
-    assert set(c["modes"]) == {"harness", "service"}
+    assert {"harness", "service", "clinician"} <= set(c["modes"])
+    # A harness must be able to tell when to hand over to the guided path.
+    assert ".xlsx" in c["modes"]["clinician"]["reads"]
 
 
 def test_plan_infers_a_molecular_scaffold_task(bbbp):

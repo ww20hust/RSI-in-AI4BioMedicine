@@ -15,7 +15,7 @@ scientific value next*, not by what is easiest.
       probes, evidence classes, vetoes
 - [x] Content-addressed feature cache (60 s → 0.5 s evaluations)
 - [x] Offline heuristic proposer so the loop runs with no API key
-- [x] 109 tests, each encoding a claim
+- [x] 127 tests, each encoding a claim
 
 ## Done — promotion probes
 
@@ -31,6 +31,23 @@ scientific value next*, not by what is easiest.
 - [x] Probes run in both modes — the autonomous loop and `rsi_eval` — and
       `rsi_eval` withholds a vetoed score rather than returning it.
 - [x] Random splits are stratified, so a test slice can no longer be one class.
+
+## Done — a clinician can use it
+
+- [x] `rsi-bio beginner FILE`: two questions, no flags, a readable report.
+- [x] Reads what a hospital actually exports: `.xlsx`/`.xls` with title rows
+      and multiple worksheets, GBK-encoded Chinese CSV, TSV, semicolon-delimited.
+- [x] Header-row detection that refuses to guess silently, and reports the
+      sheet and row it used.
+- [x] A preflight that turns `ModuleNotFoundError: pandas` into one install
+      command, checked before any command runs.
+- [x] Plain-language report (`总结.md` / `SUMMARY.md`) and a self-contained,
+      printable HTML page (`报告.html` / `report.html`), both bilingual.
+- [x] Vetoes rewritten for a clinician: "a column restates the outcome; remove
+      it and re-run", naming the column.
+- [x] An honest conclusion when the simple method already wins, instead of
+      "no improvement found".
+- [x] Chinese identifier columns (住院号, 姓名, …) blinded by the identity probe.
 
 ## Done — harness integration
 

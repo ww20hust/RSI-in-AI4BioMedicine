@@ -142,9 +142,11 @@ def infer_task(data_path: str | Path, *, target: str | None = None,
     import pandas as pd
 
     path = Path(data_path)
-    frame = pd.read_csv(path)
+    from .readers import read_table
+
+    frame, read_notes = read_table(path)
     cols = list(frame.columns)
-    notes: list[str] = []
+    notes: list[str] = list(read_notes)
     warnings: list[str] = []
 
     if exclude:
@@ -336,6 +338,7 @@ class TaskRSIResult:
     probes: dict[str, Any] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
     blocked: bool = False
+    question: str = ""
 
     @property
     def improvement(self) -> float:
@@ -546,6 +549,7 @@ def run_task_rsi(task: Task | InferredTask | str | Path, *,
         probes=probe_out["verdicts"],
         warnings=warnings,
         blocked=blocked,
+        question=question,
     )
 
     (run_path / "TASK_REPORT.md").write_text(_task_markdown(result))

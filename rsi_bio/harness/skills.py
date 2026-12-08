@@ -63,6 +63,21 @@ regression on protected tasks, a positive paired-bootstrap effect, and a
 corrected significance threshold. The report includes a `permutation_probe` that
 shows how often the loop accepted changes under a null. Read it.
 
+## If the user is a clinician or student, not an engineer
+
+Run the guided path instead of the agent-driven one: it needs no genome dict, it
+reads Excel, and it writes a report in the user's language.
+
+```bash
+rsi-bio check-data FILE          # confirms the file reads; instant
+rsi-bio beginner FILE --yes --target COL --question "..."
+```
+
+Then read `run_dir/总结.md` (or `SUMMARY.md`) and show it to the user. Do not
+paste the technical `TASK_REPORT.md` at them: the plain report exists because
+the technical one is unreadable to this audience. If the beginner report is
+blocked, quote the plain-language veto, which names the column to remove.
+
 ## When the tool says no
 
 `rsi_eval` returns `ok: false` and *withholds the score* when a promotion probe

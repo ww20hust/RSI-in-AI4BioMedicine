@@ -3,6 +3,8 @@
 The CLI is the contract with a user who has a dataset and a question.  Every
 subcommand is designed to answer one of:
 
+    ``rsi-bio beginner``    give it a file and a question; no flags required
+    ``rsi-bio check-data``  does this file read, and what does the tool see?
     ``rsi-bio doctor``      is this machine ready, and what can it reach?
     ``rsi-bio fetch``       get the public data, with provenance
     ``rsi-bio bench``       score a genome (or the whole archive) on a suite
@@ -36,14 +38,21 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
     print("RSI-Bio environment\n" + "-" * 60)
     checks = {}
-    for mod in ("numpy", "scipy", "pandas", "sklearn", "rdkit"):
+    for mod in ("numpy", "scipy", "pandas", "sklearn", "rdkit",
+                "openpyxl", "xlrd"):
         try:
             m = importlib.import_module(mod)
             checks[mod] = getattr(m, "__version__", "ok")
         except Exception as exc:  # noqa: BLE001
             checks[mod] = f"MISSING ({exc.__class__.__name__})"
     for k, v in checks.items():
-        print(f"  {k:10s} {v}")
+        note = ""
+        if str(v).startswith("MISSING"):
+            if k == "openpyxl":
+                note = "  ← 读取 .xlsx 需要 / needed for .xlsx"
+            elif k == "xlrd":
+                note = "  ← 仅旧版 .xls 需要 / only for legacy .xls"
+        print(f"  {k:10s} {v}{note}")
 
     print("\nProviders")
     from .llm import make_client
@@ -292,6 +301,58 @@ def cmd_task(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_beginner(args: argparse.Namespace) -> int:
+    """One command, a few questions, a readable report.
+
+    This is the entry point for a clinician or medical student: every flag the
+    technical ``task`` command requires is inferred and shown back in plain
+    language instead of demanded up front.
+    """
+    from .beginner import announce, plan_interactively, run
+
+    plan = plan_interactively(
+        args.data,
+        lang=args.lang,
+        target=args.target,
+        question=args.question or None,
+        exclude=args.exclude,
+        generations=args.generations,
+        assume_yes=args.yes,
+    )
+    plan.kind = args.kind
+    plan.split = args.split
+    plan.metric = args.metric
+    if args.run_dir:
+        plan.run_dir = Path(args.run_dir)
+
+    out = run(plan)
+    announce(out, plan.lang)
+    if args.json:
+        print(json.dumps(out, indent=2, default=str, ensure_ascii=False))
+    return 0 if not out["blocked"] else 3
+
+
+def cmd_beginner_check(args: argparse.Namespace) -> int:
+    """Read the file and report what the tool sees, without starting a search."""
+    from .beginner import plan_interactively
+
+    plan = plan_interactively(
+        args.data, lang=args.lang, target=args.target,
+        question=args.question or None, exclude=args.exclude,
+        generations=args.generations, assume_yes=True,
+    )
+    print()
+    print("将按以下设置分析 / would analyse with:")
+    print(f"  数据 / data        {plan.data}")
+    print(f"  目标 / outcome     {plan.target}")
+    print(f"  问题 / question    {plan.question or '(未填写 / none)'}")
+    if plan.exclude:
+        print(f"  排除列 / exclude   {', '.join(plan.exclude)}")
+    print(f"  试算方案 / trials  {plan.generations}")
+    print(f"  输出 / output      {plan.run_dir}")
+    return 0
+
+
 def cmd_eval(args: argparse.Namespace) -> int:
     """Score one candidate genome (harness mode: the agent drives the search)."""
     from .harness.eval_api import rsi_eval
@@ -484,6 +545,39 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--quiet", action="store_true")
     p.set_defaults(func=cmd_task)
 
+    p = sub.add_parser(
+        "beginner",
+        help="面向临床与医学研究：一条命令完成分析与报告 / guided entry point",
+        description="给数据和问题，自动完成建模、检验并生成可读报告。"
+                    "Give it data and a question; it does the rest.")
+    p.add_argument("data", help="你的数据文件 / your data file (.csv .tsv .xlsx .xls)")
+    p.add_argument("--target", help="要预测的列 / the outcome column (asked if omitted)")
+    p.add_argument("--question", default="", help="临床问题 / the clinical question")
+    p.add_argument("--exclude", nargs="+", default=None, metavar="COL",
+                   help="要排除的列 / columns to drop (e.g. an identifier)")
+    p.add_argument("--lang", choices=["zh", "en"], default="zh",
+                   help="报告语言 / report language (default: zh)")
+    p.add_argument("--generations", type=int, default=25,
+                   help="尝试的方案数 / number of modelling trials (default: 25)")
+    p.add_argument("--kind", choices=["tabular", "molecular", "protein", "peptide"])
+    p.add_argument("--split", choices=["random", "scaffold", "cluster", "time"])
+    p.add_argument("--metric")
+    p.add_argument("--run-dir", default=None)
+    p.add_argument("--yes", action="store_true",
+                   help="不问问题，全部自动决定 / no prompts, infer everything")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_beginner)
+
+    p = sub.add_parser("check-data",
+                       help="只检查文件能否读取，不开始分析 / inspect a file only")
+    p.add_argument("data")
+    p.add_argument("--target")
+    p.add_argument("--question", default="")
+    p.add_argument("--exclude", nargs="+", default=None, metavar="COL")
+    p.add_argument("--lang", choices=["zh", "en"], default="zh")
+    p.add_argument("--generations", type=int, default=25)
+    p.set_defaults(func=cmd_beginner_check)
+
     p = sub.add_parser("eval", help="score one candidate genome (harness mode)")
     p.add_argument("data")
     p.add_argument("--candidate", help="genome JSON string or path (default: domain prior)")
@@ -540,6 +634,18 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     ap = build_parser()
     args = ap.parse_args(argv)
+
+    # Fail with one sentence and one install command, rather than a traceback
+    # pointing into a function the user never called.  ``doctor`` is exempt: it
+    # is the command whose job is to report exactly this.
+    if args.cmd not in ("doctor",):
+        from . import preflight
+
+        problem = preflight.preflight()
+        if problem:
+            print(problem, file=sys.stderr)
+            return 2
+
     return int(args.func(args) or 0)
 
 

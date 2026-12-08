@@ -76,7 +76,13 @@ IDENTITY_CANDIDATES: tuple[str, ...] = (
     "protein", "protein_name", "cell_line", "cellline", "variant", "allele",
     "protein_change", "hgvs", "hgvs_p", "mutation", "target_name", "iupac",
     "pubchem_cid", "cid", "chembl", "uniprot", "uniprot_id", "accession",
-    "disease", "phenotype", "pathway", "family", "series",
+    "disease", "phenotype", "pathway", "family", "series", "patient_id",
+    "record_id", "sample_id", "subject_id", "mrn",
+    # Chinese hospital exports.  A column called 住院号 is an identifier by any
+    # reading, and a numeric-looking ID is exactly the sort of thing a model
+    # memorises, so these are matched literally.
+    "住院号", "病历号", "门诊号", "患者编号", "病人编号", "样本编号", "受试者编号",
+    "编号", "序号", "姓名", "患者姓名", "病人姓名", "身份证号", "身份证",
 )
 
 
@@ -342,7 +348,12 @@ def effective_n_floor(ds, *, min_total: int = 60,
     se = math.sqrt(max(minority, 1) * 0.25) / max(n_test, 1)
     mde = 2.0 * se * 1.96  # two-sided 95 %, independent-groups bound
 
-    if n_test < min_total // 2 or minority < min_minority // 2:
+    # Veto only when a comparison is impossible in principle: fewer than half the
+    # total rows, or fewer than five minority rows. Below five, a paired
+    # bootstrap has essentially no resolution at any effect size. Between that
+    # and the floor the result stands, carrying its stated minimum detectable
+    # effect — which is how a 60-row pilot reports a large effect honestly.
+    if n_test < min_total // 2 or minority < 5:
         severity, passed = "veto", False
     elif n_test < min_total or minority < min_minority:
         severity, passed = "warn", False

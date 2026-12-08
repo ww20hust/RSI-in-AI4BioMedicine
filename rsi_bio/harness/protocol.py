@@ -395,6 +395,16 @@ def rsi_capabilities() -> dict[str, Any]:
                           "rsi_result(run_dir)"],
                 "cost": "minutes; runs in the background",
             },
+            "clinician": {
+                "summary": "a non-programmer hands over a file and gets a readable "
+                           "report; the agent should use this when the user is a "
+                           "clinician or student rather than an ML engineer",
+                "calls": ["rsi-bio check-data FILE",
+                          "rsi-bio beginner FILE --target COL --question '...'"],
+                "reads": [".xlsx", ".xls", ".csv", ".tsv", "GBK-encoded Chinese CSV"],
+                "writes": ["总结.md / SUMMARY.md", "报告.html / report.html"],
+                "cost": "1-5 minutes",
+            },
         },
         "task_kinds": ["molecular", "protein", "peptide", "tabular"],
         "metrics": ["auc", "auprc", "ef10", "spearman", "rmse", "r2"],
